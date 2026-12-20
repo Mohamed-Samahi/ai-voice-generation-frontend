@@ -4,6 +4,10 @@ import { cache } from 'react';
 
 import { cookies } from 'next/headers';
 
+import {
+    getCurrentUser,
+} from '@/features/auth/auth.api';
+
 export const getServerRequest = cache(async () => {
     const origin = process.env.API_ORIGIN;
 
@@ -30,4 +34,18 @@ export const getServerRequest = cache(async () => {
             ? `${cookieName}=${session.value}`
             : undefined,
     };
+});
+
+export const getServerSession = cache(async () => {
+    const request = await getServerRequest();
+
+    if (!request.cookie) {
+        return null;
+    }
+
+    return getCurrentUser({
+        ...request,
+
+        signal: AbortSignal.timeout(10_000),
+    });
 });

@@ -15,10 +15,7 @@ import { AppShell } from '@/components/layout/app-shell';
 
 import { ConnectionError } from '@/components/shared/connection-error';
 
-import {
-    authKeys,
-    getCurrentUser,
-} from '@/features/auth/auth.api';
+import { authKeys } from '@/features/auth/auth.api';
 
 import {
     getSettings,
@@ -30,7 +27,10 @@ import {
     getErrorMessage,
 } from '@/lib/api/api-error';
 
-import { getServerRequest } from '@/lib/api/server-request';
+import {
+    getServerRequest,
+    getServerSession,
+} from '@/lib/api/server-request';
 
 interface AccountLayoutProps {
     children: ReactNode;
@@ -60,12 +60,7 @@ async function AccountBoundary({
         session = await queryClient.fetchQuery({
             queryKey: authKeys.me(),
 
-            queryFn: () =>
-                getCurrentUser({
-                    ...request,
-
-                    signal: AbortSignal.timeout(10_000),
-                }),
+            queryFn: () => getServerSession(),
         });
 
         if (session) {
