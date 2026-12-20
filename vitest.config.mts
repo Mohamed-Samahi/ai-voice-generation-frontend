@@ -34,9 +34,5 @@ export default defineConfig({
         restoreMocks: true,
 
         clearMocks: true,
-
-        pool: 'vmThreads',
-
-        isolate: true,
     },
 });
