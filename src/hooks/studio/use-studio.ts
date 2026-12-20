@@ -51,6 +51,10 @@ import {
     MAX_CORRECTION_WORDS,
 } from '@/features/corrections/correction.schema';
 
+import {
+    recordingKeys,
+} from '@/features/recordings/recordings.api';
+
 type Operation =
     | 'preview'
     | 'dismiss'
@@ -1239,6 +1243,12 @@ export function useStudio(userId: string) {
             signal.throwIfAborted();
 
             setApproval(result);
+
+            if (result.history.status === 'saved') {
+                void queryClient.invalidateQueries({
+                    queryKey: recordingKeys.owner(userId),
+                });
+            }
 
             setSession({
                 ...latest,

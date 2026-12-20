@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 
 import {
     AudioLines,
+    History,
     Settings,
 } from 'lucide-react';
 
@@ -20,6 +21,16 @@ const navigationItems = [
         title: 'إنشاء تسجيل صوتي جديد',
 
         icon: AudioLines,
+    },
+
+    {
+        href: '/recordings',
+
+        label: 'التسجيلات',
+
+        title: 'الاستماع إلى التسجيلات السابقة وتنزيلها',
+
+        icon: History,
     },
 
     {
@@ -57,6 +68,7 @@ export function AppNavigation() {
                             <Link
                                 href={item.href}
                                 title={item.title}
+                                prefetch={false}
                                 aria-current={
                                     active ? 'page' : undefined
                                 }
