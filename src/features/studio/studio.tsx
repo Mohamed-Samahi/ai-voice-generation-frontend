@@ -118,20 +118,34 @@ function StudioWorkspace({
 
     const status = studio.session?.status;
 
+    const correcting = Boolean(studio.correction);
+
     const generating =
         studio.operation === 'generate' ||
-        studio.operation === 'retry' ||
-        status === 'processing' ||
-        status === 'generated';
+        (
+            studio.operation === 'retry' &&
+            !correcting
+        ) ||
+        (
+            !correcting &&
+            (
+                status === 'processing' ||
+                status === 'generated'
+            )
+        );
 
     const reviewing =
+        Boolean(studio.session?.hasFinalAudio) &&
         (
             status === 'reviewing' ||
-            status === 'approved'
+            status === 'approved' ||
+            (
+                correcting &&
+                status === 'processing'
+            )
         ) &&
-        studio.session?.hasFinalAudio &&
         !generating &&
-        !studio.uncertain;
+        (!studio.uncertain || correcting);
 
     const editing =
         (!status || status === 'idle') &&
@@ -145,9 +159,15 @@ function StudioWorkspace({
             Boolean(studio.session)
         );
 
+    const workflowBusy =
+        generating ||
+        studio.isPending ||
+        studio.uncertain ||
+        status === 'processing';
+
     const guard = useStudioGuard({
         dirty,
-        busy: generating || studio.isPending,
+        busy: workflowBusy,
     });
 
     function reset() {
@@ -279,16 +299,16 @@ function StudioWorkspace({
 
             {reviewing && (
                 <RecordingReview
-                    key={studio.session?.audioRevision}
+                    key={studio.session?.sessionId}
                     studio={studio}
+                    onSettings={() => setSettingsOpen(true)}
                 />
             )}
 
             {studio.session &&
-                !generating &&
-                !studio.isPending &&
-                !studio.uncertain &&
-                !studio.preview && (
+                !workflowBusy &&
+                !studio.preview &&
+                !studio.correction && (
                     <div className="studio-actions">
                         {status === 'failed' && (
                             <ConfirmAction
@@ -366,9 +386,11 @@ function StudioWorkspace({
                         </AlertDialogTitle>
 
                         <AlertDialogDescription>
-                            {generating || studio.uncertain
-                                ? 'توجد عملية قيد التنفيذ أو تحتاج إلى التحقق من حالتها. انتظر قبل مغادرة الاستوديو.'
-                                : 'ستفقد النص والمقاطع المؤقتة غير المحفوظة. هل تريد مغادرة الاستوديو؟'}
+                            {
+                                workflowBusy
+                                    ? 'توجد عملية قيد التنفيذ أو تحتاج إلى التحقق من حالتها. انتظر قبل مغادرة الاستوديو.'
+                                    : 'ستفقد النص والمقاطع المؤقتة غير المحفوظة. هل تريد مغادرة الاستوديو؟'
+                            }
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 
@@ -377,7 +399,7 @@ function StudioWorkspace({
                             البقاء في الاستوديو
                         </AlertDialogCancel>
 
-                        {!generating && !studio.uncertain && (
+                        {!workflowBusy && (
                             <AlertDialogAction
                                 disabled={studio.isPending}
                                 onClick={(event) => {

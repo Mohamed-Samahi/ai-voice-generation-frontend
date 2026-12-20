@@ -1,6 +1,7 @@
 'use client';
 
 import {
+    useMemo,
     useRef,
     useState,
 } from 'react';
@@ -30,12 +31,34 @@ import type {
 
 import { AudioPlayer } from './audio-player';
 
+import {
+    CorrectionWords,
+} from '@/features/corrections/correction-words';
+
+import {
+    CorrectionToolbar,
+} from '@/features/corrections/correction-toolbar';
+
+import {
+    CorrectionDialog,
+} from '@/features/corrections/correction-dialog';
+
+import {
+    MAX_CORRECTION_WORDS,
+} from '@/features/corrections/correction.schema';
+
+import {
+    GenerationProgress,
+} from './generation-progress';
+
 interface RecordingReviewProps {
     studio: StudioController;
+    onSettings: () => void;
 }
 
 export function RecordingReview({
     studio,
+    onSettings,
 }: RecordingReviewProps) {
     const [title, setTitle] = useState('');
 
@@ -50,6 +73,43 @@ export function RecordingReview({
     const remaining = useRetryDelay(history?.retryAt);
 
     const { session, script } = studio;
+
+    const selectedIds = useMemo(
+        () => new Set(studio.selectedWordIds),
+        [studio.selectedWordIds],
+    );
+
+    const affectedCount = useMemo(() => {
+        if (!script || selectedIds.size === 0) {
+            return 0;
+        }
+
+        return script.sentences.filter((sentence) =>
+            sentence.words.some((word) =>
+                selectedIds.has(word.id),
+            ),
+        ).length;
+    }, [script, selectedIds]);
+
+    const correctionRunning =
+        studio.operation === 'correction-confirm' ||
+        studio.operation === 'correction-apply' ||
+        (
+            studio.operation === 'retry' &&
+            Boolean(studio.correction)
+        ) ||
+        (
+            session?.status === 'processing' &&
+            Boolean(studio.correction)
+        );
+
+    const correctionRecovery =
+        Boolean(studio.correction) &&
+        (
+            Boolean(session?.failure) ||
+            studio.uncertain ||
+            correctionRunning
+        );
 
     if (!session || !session.hasFinalAudio) {
         return null;
@@ -106,72 +166,156 @@ export function RecordingReview({
                 )}
             </section>
 
+            {correctionRecovery && (
+                <div className="space-y-4">
+                    <GenerationProgress
+                        key={session.failure?.id ?? 'correction'}
+                        studio={studio}
+                        onSettings={onSettings}
+                    />
+
+                    {session.failure &&
+                        studio.correction?.proposal && (
+                            <p className="bg-secondary-100 text-secondary-950 rounded-xl p-4 text-sm leading-7">
+                                التسجيل السابق ما زال متاحًا. قد تكون
+                                بعض تعديلات القاموس قد حُفظت بالفعل.
+                            </p>
+                        )}
+
+                    {!studio.isPending &&
+                        !studio.uncertain &&
+                        session.status === 'reviewing' && (
+                            <Button
+                                variant="outline"
+                                className="min-h-12 w-full"
+                                title="إلغاء التصحيح والاحتفاظ بالصوت السابق"
+                                onClick={studio.dismissCorrection}
+                            >
+                                الاحتفاظ بالتسجيل السابق
+                            </Button>
+                        )}
+                </div>
+            )}
+
+            {studio.correction &&
+                !correctionRecovery && (
+                    <CorrectionDialog
+                        key={
+                            studio.correction.preview.confirmationId
+                        }
+                        studio={studio}
+                    />
+                )}
+
             {script ? (
                 <section className="studio-panel">
-                    <h2 className="heading-card">
-                        نص التسجيل
-                    </h2>
+                    <div className="space-y-2">
+                        <h2 className="heading-card">
+                            نص التسجيل
+                        </h2>
+
+                        {!approved && (
+                            <p className="text-muted-foreground text-sm leading-7">
+                                اضغط على الكلمات التي تحتاج إلى
+                                تصحيح النطق. يمكنك تحديد أكثر من
+                                كلمة في جمل مختلفة.
+                            </p>
+                        )}
+                    </div>
 
                     <ol className="space-y-4">
-                        {script.sentences.map(
-                            (sentence) => (
-                                <li
-                                    key={sentence.id}
-                                    className="studio-sentence"
-                                >
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <span className="heading-label">
-                                            الجملة{' '}
-                                            {sentence.index + 1}
-                                        </span>
+                        {script.sentences.map((sentence) => (
+                            <li
+                                key={sentence.id}
+                                className="studio-sentence"
+                                data-sentence-id={sentence.id}
+                            >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="heading-label">
+                                        الجملة {sentence.index + 1}
+                                    </span>
 
-                                        <Button
-                                            variant="outline"
-                                            className="min-h-11"
-                                            title={`الاستماع إلى الجملة ${sentence.index + 1}`}
-                                            aria-expanded={
+                                    <Button
+                                        variant="outline"
+                                        className="min-h-11"
+                                        title={`الاستماع إلى الجملة ${sentence.index + 1}`}
+                                        aria-label={`الاستماع إلى الجملة ${sentence.index + 1}`}
+                                        aria-expanded={
+                                            activeSentence ===
+                                            sentence.id
+                                        }
+                                        onClick={() =>
+                                            setActiveSentence(
                                                 activeSentence ===
-                                                sentence.id
-                                            }
-                                            onClick={() =>
-                                                setActiveSentence(
-                                                    activeSentence ===
-                                                        sentence.id
-                                                        ? null
-                                                        : sentence.id,
-                                                )
-                                            }
-                                        >
-                                            {activeSentence ===
-                                                sentence.id
-                                                ? 'إغلاق المشغّل'
-                                                : 'الاستماع'}
-                                        </Button>
-                                    </div>
+                                                    sentence.id
+                                                    ? null
+                                                    : sentence.id,
+                                            )
+                                        }
+                                    >
+                                        {activeSentence === sentence.id
+                                            ? 'إغلاق المشغّل'
+                                            : 'الاستماع'}
+                                    </Button>
+                                </div>
 
+                                {approved ? (
                                     <p
                                         lang="ar"
                                         className="studio-sentence-text"
                                     >
                                         {sentence.originalText}
                                     </p>
+                                ) : (
+                                    <CorrectionWords
+                                        sentence={sentence}
+                                        selectedIds={selectedIds}
+                                        disabled={
+                                            studio.isPending ||
+                                            Boolean(studio.correction) ||
+                                            studio.uncertain
+                                        }
+                                        selectionLimitReached={
+                                            selectedIds.size >=
+                                            MAX_CORRECTION_WORDS
+                                        }
+                                        onToggle={studio.toggleWord}
+                                    />
+                                )}
 
-                                    {activeSentence ===
-                                        sentence.id && (
-                                            <AudioPlayer
-                                                key={`${sentence.id}-${session.audioRevision}`}
-                                                api={studio.api}
-                                                sentenceId={
-                                                    sentence.id
-                                                }
-                                                label={`تحميل صوت الجملة ${sentence.index + 1}`}
-                                                onPlay={handlePlay}
-                                            />
-                                        )}
-                                </li>
-                            ),
-                        )}
+                                {activeSentence === sentence.id && (
+                                    <AudioPlayer
+                                        key={`${sentence.id}-${studio.clipRevisions[sentence.id] ?? 0}`}
+                                        api={studio.api}
+                                        sentenceId={sentence.id}
+                                        label={`تحميل صوت الجملة ${sentence.index + 1}`}
+                                        onPlay={handlePlay}
+                                    />
+                                )}
+                            </li>
+                        ))}
                     </ol>
+
+                    {!approved &&
+                        !studio.correction && (
+                            <CorrectionToolbar
+                                selectedCount={selectedIds.size}
+                                affectedCount={affectedCount}
+                                pending={studio.isPending}
+                                onClear={studio.clearSelection}
+                                onPreview={
+                                    studio.requestCorrectionPreview
+                                }
+                            />
+                        )}
+
+                    {studio.error &&
+                        !studio.correction &&
+                        selectedIds.size > 0 && (
+                            <p role="alert" className="settings-error">
+                                {studio.error}
+                            </p>
+                        )}
                 </section>
             ) : (
                 <Button
@@ -210,6 +354,13 @@ export function RecordingReview({
                             }
                         />
 
+                        {selectedIds.size > 0 && (
+                            <p className="text-muted-foreground text-sm leading-7">
+                                أكمل تصحيح الكلمات المحددة أو ألغِ تحديدها
+                                قبل اعتماد التسجيل.
+                            </p>
+                        )}
+
                         <ConfirmAction
                             trigger={
                                 <Button
@@ -217,7 +368,11 @@ export function RecordingReview({
                                     disabled={
                                         studio.isPending ||
                                         studio.uncertain ||
-                                        !script
+                                        !script ||
+                                        Boolean(studio.correction) ||
+                                        Boolean(session.failure) ||
+                                        selectedIds.size > 0 ||
+                                        session.status !== 'reviewing'
                                     }
                                     title="اعتماد النسخة الحالية من التسجيل"
                                 >
@@ -305,11 +460,13 @@ export function RecordingReview({
                     </Button>
                 )}
 
-                {studio.error && (
-                    <p role="alert" className="settings-error">
-                        {studio.error}
-                    </p>
-                )}
+                {studio.error &&
+                    !studio.correction &&
+                    selectedIds.size === 0 && (
+                        <p role="alert" className="settings-error">
+                            {studio.error}
+                        </p>
+                    )}
             </section>
         </div>
     );

@@ -71,3 +71,158 @@
         @apply min-h-12 w-full sm:w-auto;
     }
 }
+
+@layer components {
+    /*
+     * Selectable Arabic transcript.
+     */
+
+    .correction-transcript {
+        @apply text-primary-950;
+
+        line-height: 2.4;
+
+        overflow-wrap: anywhere;
+
+        white-space: pre-wrap;
+    }
+
+    .correction-word {
+        @apply relative inline-block;
+        @apply min-h-11 min-w-8;
+        @apply rounded-lg px-1;
+        @apply cursor-pointer;
+        @apply text-primary-950;
+        @apply transition-colors duration-150;
+        @apply focus-visible:outline-2;
+        @apply focus-visible:outline-offset-2;
+        @apply focus-visible:outline-primary-700;
+        @apply motion-reduce:transition-none;
+
+        font: inherit;
+
+        line-height: inherit;
+
+        vertical-align: baseline;
+
+        touch-action: manipulation;
+
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .correction-word:disabled {
+        @apply cursor-default;
+    }
+
+    .correction-word[aria-pressed='true'] {
+        @apply bg-primary-100 text-primary-950;
+        @apply ring-1 ring-primary-600;
+
+        text-decoration-line: underline;
+
+        text-decoration-thickness: 2px;
+
+        text-underline-offset: 7px;
+    }
+
+    .correction-word[aria-pressed='true']::after {
+        position: absolute;
+
+        content: '';
+
+        width: 6px;
+
+        height: 6px;
+
+        inset-inline-end: 3px;
+
+        inset-block-start: 3px;
+
+        border-radius: 9999px;
+
+        background-color: var(--color-primary-700);
+    }
+
+    @media (hover: hover) {
+        .correction-word:not(:disabled):hover {
+            @apply bg-primary-50;
+        }
+
+        .correction-word[aria-pressed='true']:hover {
+            @apply bg-primary-100;
+        }
+    }
+
+    /*
+     * Review actions above mobile navigation.
+     */
+
+    .correction-toolbar {
+        @apply sticky z-30;
+        @apply flex min-w-0 flex-col gap-3;
+        @apply rounded-2xl border border-primary-100;
+        @apply bg-white p-4 shadow-surface;
+        @apply sm:p-5;
+
+        bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    @media (width >=64rem) {
+        .correction-toolbar {
+            bottom: 1.5rem;
+        }
+    }
+
+    /*
+     * Correction summary and proposal review.
+     */
+
+    .correction-dialog {
+        @apply flex flex-col gap-5;
+        @apply overflow-y-auto rounded-3xl;
+        @apply bg-white p-4;
+        @apply sm:p-6;
+
+        max-height: 90dvh;
+
+        overscroll-behavior: contain;
+
+        overflow-wrap: anywhere;
+    }
+
+    .correction-dialog-actions {
+        @apply sticky bottom-0 z-10;
+        @apply flex flex-col gap-3;
+        @apply border-t border-primary-100;
+        @apply bg-white pt-4;
+
+        padding-bottom: env(safe-area-inset-bottom,
+                0px);
+    }
+
+    .correction-arabic {
+        @apply text-primary-950;
+        @apply text-lg font-medium;
+        @apply sm:text-xl;
+
+        line-height: 2.2;
+
+        white-space: pre-wrap;
+
+        overflow-wrap: anywhere;
+    }
+
+    @media (width < 40rem) {
+        .correction-dialog {
+            width: calc(100vw - 1rem);
+
+            max-width: calc(100vw - 1rem);
+
+            max-height: 94dvh;
+        }
+
+        .correction-word {
+            min-width: 36px;
+        }
+    }
+}
