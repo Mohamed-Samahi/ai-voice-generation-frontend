@@ -304,3 +304,64 @@ html[dir='rtl'] [data-sonner-toast] [data-description] {
   font-weight: 400;
   line-height: 1.8;
 }
+
+@layer components {
+  .settings-panel {
+    @apply flex min-w-0 flex-col gap-4;
+    @apply rounded-2xl bg-white p-4;
+    @apply sm:gap-5 sm:rounded-3xl sm:p-6;
+    @apply lg:p-8;
+    @apply shadow-surface;
+
+    overflow-wrap: anywhere;
+  }
+
+  .settings-icon {
+    @apply flex size-11 shrink-0 items-center justify-center;
+    @apply rounded-xl bg-primary-50 text-primary-700;
+    @apply sm:size-12 sm:rounded-2xl;
+  }
+
+  .settings-icon > svg {
+    @apply size-5 sm:size-6;
+  }
+
+  .settings-select {
+    @apply h-12 w-full min-w-0 rounded-lg;
+    @apply border border-input bg-background px-3;
+    @apply text-base text-foreground;
+    @apply transition-colors;
+    @apply focus-visible:ring-3 focus-visible:ring-ring/50;
+    @apply focus-visible:outline-none;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .settings-error {
+    @apply text-destructive text-sm leading-7;
+
+    overflow-wrap: anywhere;
+  }
+
+  .settings-grid {
+    @apply grid min-w-0 grid-cols-1 items-start gap-5;
+    @apply md:gap-6 xl:grid-cols-2;
+  }
+
+  .settings-panel :is(input, select, textarea) {
+    scroll-margin-block: 7rem;
+  }
+
+  .settings-panel input[type='range'] {
+    @apply h-11 w-full cursor-pointer accent-primary-700;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .settings-panel *,
+  .settings-panel *::before,
+  .settings-panel *::after {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}

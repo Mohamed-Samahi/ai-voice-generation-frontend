@@ -17,7 +17,7 @@ const personalTagSchema = narrationTagSchema.extend({
     requiredByDefault: z.boolean(),
 });
 
-const voiceSettingsSchema = z.object({
+const voiceSettingsSchema = z.strictObject({
     stability: z.number().min(0).max(1),
 
     similarity_boost: z.number().min(0).max(1),
@@ -99,4 +99,60 @@ export type PersonalTag = z.infer<
 
 export type VoiceSettings = z.infer<
     typeof voiceSettingsSchema
+>;
+
+export const providerSchema = z.enum([
+    'geminiApiKey',
+    'elevenLabsApiKey',
+]);
+
+export const tagChangeSchema = z.discriminatedUnion(
+    'action',
+    [
+        z.strictObject({
+            action: z.literal('add'),
+            label: z.string().min(1).max(64),
+            requiredByDefault: z.boolean(),
+        }),
+
+        z.strictObject({
+            action: z.literal('update'),
+            id: z.uuid(),
+            label: z.string().min(1).max(64).optional(),
+            requiredByDefault: z.boolean().optional(),
+        }),
+
+        z.strictObject({
+            action: z.literal('remove'),
+            id: z.uuid(),
+        }),
+    ],
+);
+
+export const updateSettingsSchema = z
+    .strictObject({
+        geminiApiKey: z.string().nullable().optional(),
+
+        elevenLabsApiKey: z.string().nullable().optional(),
+
+        selectedVoiceId: z.string().nullable().optional(),
+
+        dictionaryId: z.string().nullable().optional(),
+
+        voiceSettings: voiceSettingsSchema
+            .partial()
+            .optional(),
+
+        deliveryStyle: deliveryStyleSchema.optional(),
+
+        tagChange: tagChangeSchema.optional(),
+    })
+    .refine((value) => Object.keys(value).length > 0);
+
+export type Provider = z.infer<typeof providerSchema>;
+
+export type TagChange = z.infer<typeof tagChangeSchema>;
+
+export type UpdateSettings = z.infer<
+    typeof updateSettingsSchema
 >;

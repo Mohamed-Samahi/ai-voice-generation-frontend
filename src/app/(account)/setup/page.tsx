@@ -1,65 +1,88 @@
 'use client';
 
+import { useState } from 'react';
+
 import Link from 'next/link';
 
-import { Progress } from '@/components/ui/progress';
+import { useRouter } from 'next/navigation';
+
+import { ArrowRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 
 import { SessionStatus } from '@/features/auth/session-status';
 
+import { ProviderForm } from '@/features/settings/provider-form';
+
+import { VoiceSelector } from '@/features/audio/voice-selector';
+
+import { DictionaryManager } from '@/features/audio/dictionary-manager';
+
+import { useAuthSession } from '@/hooks/auth/use-auth-session';
+
 import { useSettings } from '@/hooks/settings/use-settings';
 
-const steps = [
-    {
-        title: 'ربط حساب Gemini',
+import { useSettingsEditor } from '@/hooks/settings/use-settings-editor';
 
-        description:
-            'يُستخدم لتحضير النص وإضافة توجيهات الإلقاء وتصحيح النطق.',
-    },
-    {
-        title: 'ربط حساب ElevenLabs',
+import type { Settings } from '@/features/settings/settings.schema';
 
-        description:
-            'يُستخدم لتوليد التسجيلات الصوتية وإدارة قواميس النطق.',
-    },
-    {
-        title: 'اختيار الصوت',
-
-        description:
-            'اختر صوتك المفضل وحدد قاموس النطق عند الحاجة.',
-    },
-];
-
-export default function SetupPage() {
-    const { data: settings } = useSettings();
-
-    if (!settings) {
-        return null;
+function getCurrentStep(settings: Settings) {
+    if (!settings.onboarding.geminiConfigured) {
+        return 0;
     }
 
-    const {
-        geminiConfigured,
-        elevenLabsConfigured,
-        readyForGeneration,
-    } = settings.onboarding;
+    if (!settings.onboarding.elevenLabsConfigured) {
+        return 1;
+    }
 
-    const currentStep = !geminiConfigured
-        ? 0
-        : !elevenLabsConfigured
-            ? 1
-            : 2;
+    return 2;
+}
 
-    const step = steps[currentStep];
+interface SetupWizardProps {
+    userId: string;
+    settings: Settings;
+}
 
-    const stepNumber = new Intl.NumberFormat(
+function SetupWizard({
+    userId,
+    settings,
+}: SetupWizardProps) {
+    const router = useRouter();
+
+    const editor = useSettingsEditor(userId, settings);
+
+    const [requestedStep, setRequestedStep] =
+        useState<number | null>(null);
+
+    const currentStep = getCurrentStep(settings);
+
+    const step = Math.min(
+        requestedStep ?? currentStep,
+        currentStep,
+    );
+
+    const stepLabel = new Intl.NumberFormat(
         'ar-EG',
-    ).format(currentStep + 1);
+    ).format(step + 1);
+
+    function advance(saved: Settings) {
+        if (saved.onboarding.readyForGeneration) {
+            router.replace('/studio');
+            return;
+        }
+
+        setRequestedStep(
+            Math.min(step + 1, getCurrentStep(saved)),
+        );
+
+        window.scrollTo({ top: 0 });
+    }
 
     return (
-        <main className="section-mint flex min-h-dvh items-center">
-            <div className="app-container section-spacing">
-                <section className="mx-auto flex max-w-xl flex-col gap-6">
+        <main className="section-mint min-h-dvh">
+            <div className="app-container section-spacing-compact">
+                <div className="mx-auto flex max-w-xl flex-col gap-5">
                     <header className="section-header">
                         <SessionStatus />
 
@@ -67,56 +90,144 @@ export default function SetupPage() {
                             إعداد حسابك
                         </h1>
 
-                        <p className="body-text">
-                            {readyForGeneration
-                                ? 'اكتمل إعداد حسابك بنجاح.'
-                                : `الخطوة ${stepNumber} من ٣`}
+                        <p
+                            role="status"
+                            className="body-text"
+                        >
+                            الخطوة {stepLabel} من ٣
                         </p>
                     </header>
 
                     <Progress
                         value={
-                            readyForGeneration
+                            settings.onboarding
+                                .readyForGeneration
                                 ? 100
-                                : (currentStep / 3) * 100
+                                : (step / 3) * 100
                         }
                         aria-label="تقدّم إعداد الحساب"
                     />
 
-                    <div className="app-panel shadow-surface flex flex-col gap-5 bg-white">
-                        {readyForGeneration ? (
-                            <Button asChild className="min-h-11">
-                                <Link href="/studio">
-                                    الانتقال إلى الاستوديو
-                                </Link>
-                            </Button>
-                        ) : (
-                            <>
-                                <h2 className="heading-card">
-                                    {step.title}
-                                </h2>
+                    {editor.refreshRequired && (
+                        <div
+                            role="alert"
+                            className="settings-panel"
+                        >
+                            <p>
+                                تعذّر تحديث حالة الحساب.
+                            </p>
 
-                                <p className="body-text">
-                                    {step.description}
-                                </p>
+                            <Button
+                                onClick={() =>
+                                    void editor.refresh()
+                                }
+                            >
+                                إعادة تحميل الإعدادات
+                            </Button>
+                        </div>
+                    )}
+
+                    <fieldset
+                        disabled={
+                            editor.isPending ||
+                            editor.refreshRequired
+                        }
+                        className="flex min-w-0 flex-col gap-5"
+                    >
+                        {step === 0 && (
+                            <ProviderForm
+                                key="gemini"
+                                provider="geminiApiKey"
+                                editor={editor}
+                                onboarding
+                                onSaved={advance}
+                            />
+                        )}
+
+                        {step === 1 && (
+                            <ProviderForm
+                                key="elevenlabs"
+                                provider="elevenLabsApiKey"
+                                editor={editor}
+                                onboarding
+                                onSaved={advance}
+                            />
+                        )}
+
+                        {step === 2 && (
+                            <>
+                                <DictionaryManager
+                                    key={`dictionary-${settings.verification.elevenLabsVoicesReadAt}`}
+                                    editor={editor}
+                                />
+
+                                <VoiceSelector
+                                    key={`voice-${settings.verification.elevenLabsVoicesReadAt}`}
+                                    editor={editor}
+                                    onboarding
+                                    onSaved={advance}
+                                />
                             </>
                         )}
-                    </div>
+                    </fieldset>
 
-                    <Button
-                        asChild
-                        variant="ghost"
-                        className="min-h-11 self-center"
-                    >
-                        <Link
-                            href="/settings"
-                            title="حفظ التقدم والمتابعة لاحقًا"
-                        >
-                            إكمال الإعداد لاحقًا
-                        </Link>
-                    </Button>
-                </section>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        {step > 0 && (
+                            <Button
+                                variant="outline"
+                                className="min-h-11"
+                                disabled={editor.isPending}
+                                title="العودة إلى الخطوة السابقة"
+                                onClick={() => {
+                                    editor.resetError();
+
+                                    setRequestedStep(step - 1);
+
+                                    window.scrollTo({
+                                        top: 0,
+                                    });
+                                }}
+                            >
+                                <ArrowRight aria-hidden="true" />
+                                السابق
+                            </Button>
+                        )}
+
+                        {!editor.isPending && (
+                            <Button
+                                asChild
+                                variant="ghost"
+                                className="min-h-11"
+                            >
+                                <Link
+                                    href="/settings"
+                                    title="متابعة الإعداد لاحقًا"
+                                >
+                                    إكمال الإعداد لاحقًا
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
+                </div>
             </div>
         </main>
+    );
+}
+
+export default function SetupPage() {
+    const { data: session } = useAuthSession();
+
+    const { data: settings } = useSettings();
+
+    if (!settings || !session) {
+        return null;
+    }
+
+    return (
+        <SetupWizard
+            key={session.user.id}
+            userId={session.user.id}
+            settings={settings}
+        />
     );
 }
