@@ -4,6 +4,11 @@ import {
     deliveryStyleSchema,
 } from '@/features/settings/settings.schema';
 
+import {
+    appliedCorrectionSchema,
+    correctionProposalSchema,
+} from '@/features/corrections/correction.schema';
+
 export const sessionStatusSchema = z.enum([
     'idle',
     'processing',
@@ -226,6 +231,8 @@ export const approvalSchema = z.object({
 });
 
 export const retryResultSchema = z.union([
+    correctionProposalSchema,
+    appliedCorrectionSchema,
     preparedScriptSchema,
     generatedAudioSchema,
 ]);

@@ -17,6 +17,17 @@ import {
     type WorkflowSession,
 } from './studio.schema';
 
+import {
+    appliedCorrectionSchema,
+    correctionConfirmationSchema,
+    correctionPreviewSchema,
+    correctionProposalSchema,
+    correctionReferenceSchema,
+    correctionSelectionSchema,
+    type CorrectionConfirmation,
+    type CorrectionReference,
+} from '@/features/corrections/correction.schema';
+
 const CURRENT = '/sessions/current';
 
 export const studioKeys = {
@@ -276,6 +287,100 @@ export class StudioApi {
                 ? { Range: range }
                 : undefined,
         });
+    }
+
+    async previewCorrection(
+        wordIds: string[],
+        signal: AbortSignal,
+    ) {
+        const selection = correctionSelectionSchema.parse(
+            [...new Set(wordIds)],
+        );
+
+        const data = await apiJson(
+            `${CURRENT}/corrections/preview`,
+            {
+                method: 'POST',
+
+                sessionToken: this.token,
+
+                body: {
+                    wordIds: selection,
+                },
+
+                signal,
+            },
+        );
+
+        return correctionPreviewSchema.parse(data);
+    }
+
+    async dismissCorrection(
+        confirmationId: string,
+        signal: AbortSignal,
+    ) {
+        await apiRequest(
+            `${CURRENT}/corrections/preview`,
+            {
+                method: 'DELETE',
+
+                sessionToken: this.token,
+
+                body: {
+                    confirmationId,
+                },
+
+                signal,
+            },
+        );
+    }
+
+    async confirmCorrection(
+        input: CorrectionConfirmation,
+        signal: AbortSignal,
+    ) {
+        const body = correctionConfirmationSchema.parse(
+            input,
+        );
+
+        const data = await apiJson(
+            `${CURRENT}/corrections/confirm`,
+            {
+                method: 'POST',
+
+                sessionToken: this.token,
+
+                body,
+
+                signal,
+            },
+        );
+
+        return correctionProposalSchema.parse(data);
+    }
+
+    async applyCorrection(
+        input: CorrectionReference,
+        signal: AbortSignal,
+    ) {
+        const body = correctionReferenceSchema.parse(
+            input,
+        );
+
+        const data = await apiJson(
+            `${CURRENT}/corrections/apply`,
+            {
+                method: 'POST',
+
+                sessionToken: this.token,
+
+                body,
+
+                signal,
+            },
+        );
+
+        return appliedCorrectionSchema.parse(data);
     }
 
     async approve(
