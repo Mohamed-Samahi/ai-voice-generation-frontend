@@ -23,6 +23,21 @@ export default defineConfig({
                 ...devices['Desktop Chrome'],
             },
         },
+
+        {
+            name: 'mobile-webkit',
+
+            use: {
+                ...devices['iPhone 13'],
+            },
+
+            testMatch: [
+                '**/onboarding.spec.ts',
+                '**/corrections.spec.ts',
+                '**/recordings.spec.ts',
+                '**/account-deletion.spec.ts',
+            ],
+        },
     ],
 
     webServer: {
