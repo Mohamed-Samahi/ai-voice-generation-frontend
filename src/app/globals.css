@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 
 @import "../styles/tokens.css";
+@import "../styles/sections.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -144,32 +145,124 @@
 }
 
 @layer components {
+  /*
+     * Shared application container.
+     *
+     * Maximum width includes horizontal padding.
+     * Automatically centers content on larger screens.
+     */
+
   .app-container {
-    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full min-w-0 max-w-app;
+    @apply px-4 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16;
   }
+
+  /*
+     * Standard vertical section spacing.
+     */
+
+  .section-spacing {
+    @apply py-10 sm:py-12 md:py-16 lg:py-20 xl:py-24;
+  }
+
+  /*
+     * Compact sections and internal application pages.
+     */
+
+  .section-spacing-compact {
+    @apply py-6 sm:py-8 md:py-10 lg:py-12;
+  }
+
+  /*
+     * Hero and introductory headings.
+     */
 
   .heading-display {
-    @apply text-display lg:text-display-lg;
+    @apply text-display-sm sm:text-display;
+    @apply md:text-display-md lg:text-display-lg;
+    @apply text-balance;
   }
+
+  /*
+     * Main section headings.
+     */
 
   .heading-section {
-    @apply text-heading text-primary-950 lg:text-heading-lg;
+    @apply text-heading md:text-heading-md lg:text-heading-lg;
+    @apply text-primary-950 text-balance;
   }
+
+  /*
+     * Card and subsection headings.
+     */
 
   .heading-card {
-    @apply text-card-title text-heading-card;
+    @apply text-card-title-sm md:text-card-title;
+    @apply text-heading-card text-balance;
   }
+
+  /*
+     * Small labels above headings.
+     */
 
   .heading-label {
-    @apply text-eyebrow text-secondary-600;
+    @apply text-eyebrow-sm md:text-eyebrow;
+    @apply text-secondary-600;
   }
 
+  /*
+     * Section descriptions.
+     */
+
   .description {
-    @apply text-description text-tertiary-600;
+    @apply text-description-sm md:text-description-md lg:text-description;
+    @apply text-tertiary-600 text-pretty;
   }
+
+  /*
+     * General body content.
+     */
 
   .body-text {
     @apply text-body text-tertiary-950;
+  }
+
+  /*
+     * Arabic narration and pronunciation review.
+     */
+
+  .transcript-text {
+    @apply text-transcript md:text-transcript-md lg:text-transcript-lg;
+    @apply text-primary-950 whitespace-pre-wrap;
+
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  /*
+     * Consistent spacing between section elements.
+     */
+
+  .section-content {
+    @apply flex min-w-0 flex-col gap-6 md:gap-8 lg:gap-12;
+  }
+
+  /*
+     * Consistent spacing between headings and descriptions.
+     */
+
+  .section-header {
+    @apply flex min-w-0 flex-col gap-2 md:gap-3;
+  }
+
+  /*
+     * Responsive application panels.
+     */
+
+  .app-panel {
+    @apply min-w-0 rounded-2xl p-4;
+    @apply sm:rounded-3xl sm:p-6;
+    @apply lg:rounded-[32px] lg:p-8;
   }
 }
 

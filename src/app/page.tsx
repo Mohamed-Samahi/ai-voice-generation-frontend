@@ -71,19 +71,19 @@ async function AuthStatus() {
 
 export default function HomePage() {
   return (
-    <main className="bg-primary-50 flex min-h-dvh items-center">
-      <div className="app-container">
-        <section className="flex flex-col items-start gap-6">
-          <header className="flex flex-col items-start gap-3">
+    <main className="section-hero flex min-h-dvh items-center">
+      <div className="app-container section-spacing">
+        <section className="section-content items-center text-center">
+          <header className="section-header items-center">
             <span className="heading-label">
               التسجيل الصوتي
             </span>
 
-            <h1 className="heading-section">
+            <h1 className="heading-section text-white">
               أنشئ تسجيلك الصوتي
             </h1>
 
-            <p className="description">
+            <p className="description max-w-2xl text-white">
               حوّل النصوص العربية إلى تسجيلات صوتية،
               وراجع النطق وصحّح الكلمات بكل سهولة.
             </p>

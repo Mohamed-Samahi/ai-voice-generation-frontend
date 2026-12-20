@@ -1,0 +1,227 @@
+@layer components {
+    /*
+     * Plain background
+     * Reference: Khatem About Us
+     */
+
+    .section-white {
+        background-color: var(--color-white);
+    }
+
+    /*
+     * Light green background with a subtle
+     * top-centered decorative illustration.
+     *
+     * Reference: Khatem Features
+     */
+
+    .section-mint {
+        background-color: var(--color-primary-50);
+
+        background-image: url('/assets/backgrounds/mint-decoration.svg');
+
+        background-repeat: no-repeat;
+        background-position: center top;
+        background-size: min(100%, 533px) auto;
+    }
+
+    /*
+     * Light green background with decoration
+     * positioned at the bottom.
+     */
+
+    .section-mint-bottom {
+        background-color: var(--color-primary-50);
+
+        background-image: url('/assets/backgrounds/mint-decoration.svg');
+
+        background-repeat: no-repeat;
+        background-position: center bottom;
+        background-size: min(100%, 533px) auto;
+    }
+
+    /*
+     * White background with a decorative
+     * illustration at the logical start.
+     *
+     * Reference: Khatem FAQs
+     */
+
+    .section-corner {
+        background-color: var(--color-white);
+
+        background-image: url('/assets/backgrounds/white-decoration.svg');
+
+        background-repeat: no-repeat;
+        background-position: right top;
+        background-size: min(100%, 533px) auto;
+    }
+
+    /*
+     * White background with decoration
+     * at the opposite corner.
+     */
+
+    .section-corner-end {
+        background-color: var(--color-white);
+
+        background-image: url('/assets/backgrounds/white-decoration.svg');
+
+        background-repeat: no-repeat;
+        background-position: left top;
+        background-size: min(100%, 533px) auto;
+    }
+
+    /*
+     * White-to-beige gradient.
+     *
+     * Reference: Khatem Testimonials
+     */
+
+    .section-sand {
+        background-color: var(--color-sand-100);
+        background-image: var(--background-image-sand-gradient);
+
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: cover;
+    }
+
+    /*
+     * Warm solid beige.
+     *
+     * Reference: Khatem Registration
+     */
+
+    .section-cream {
+        background-color: var(--color-secondary-100);
+    }
+
+    /*
+     * Green hero background with original
+     * responsive organic illustrations.
+     *
+     * Reference: Khatem Hero
+     */
+
+    .section-hero {
+        background-color: var(--color-primary-500);
+
+        background-image: url('/assets/backgrounds/hero-mobile.svg');
+
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: cover;
+
+        color: var(--color-white);
+    }
+
+    /*
+     * Green background with a subtle
+     * curved overlay.
+     *
+     * Reference: Khatem Footer
+     */
+
+    .section-footer {
+        background-color: var(--color-primary-500);
+
+        background-image: url('/assets/backgrounds/green-overlay.svg');
+
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: cover;
+
+        color: var(--color-white);
+    }
+
+    /*
+     * Green vertical gradient.
+     *
+     * Reference: Khatem Tailwind configuration
+     */
+
+    .section-gradient {
+        background-color: var(--color-primary-500);
+
+        background-image: var(--background-image-green-gradient);
+
+        color: var(--color-white);
+    }
+
+    /*
+     * Desktop hero illustration
+     */
+
+    @media (width >=64rem) {
+        .section-hero {
+            background-image: url('/assets/backgrounds/hero-desktop.svg');
+        }
+    }
+}
+
+@layer components {
+    /*
+     * Decorative backgrounds adapt to the section width.
+     */
+
+    .section-mint,
+    .section-mint-bottom,
+    .section-corner,
+    .section-corner-end {
+        background-repeat: no-repeat;
+
+        background-size: min(90%, 340px) auto;
+    }
+
+    .section-hero,
+    .section-footer {
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-position: center;
+    }
+
+    /*
+     * Small screens — 640px and above.
+     */
+
+    @media (width >=40rem) {
+
+        .section-mint,
+        .section-mint-bottom,
+        .section-corner,
+        .section-corner-end {
+            background-size: min(80%, 420px) auto;
+        }
+    }
+
+    /*
+     * Tablets — 768px and above.
+     */
+
+    @media (width >=48rem) {
+
+        .section-mint,
+        .section-mint-bottom,
+        .section-corner,
+        .section-corner-end {
+            background-size: min(75%, 480px) auto;
+        }
+    }
+
+    /*
+     * Desktop — 1024px and above.
+     *
+     * Restore Khatem's original decoration dimensions.
+     */
+
+    @media (width >=64rem) {
+
+        .section-mint,
+        .section-mint-bottom,
+        .section-corner,
+        .section-corner-end {
+            background-size: min(100%, 533px) auto;
+        }
+    }
+}

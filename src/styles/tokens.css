@@ -27,6 +27,14 @@
 
     --color-heading-card: #101828;
 
+    /* Section backgrounds */
+
+    --color-sand-100: #dedbbf;
+
+    --background-image-sand-gradient: linear-gradient(180deg,
+            #ffffff 25.12%,
+            #dedbbf 100%);
+
     /* Shadows */
 
     --shadow-surface: 0px 0px 40px 0px #36363614;
@@ -99,6 +107,66 @@
     --text-caption: 0.75rem;
     --text-caption--line-height: 1rem;
     --text-caption--font-weight: 600;
+
+    /* Application layout */
+
+    --container-app: 1440px;
+
+    /* Mobile display heading */
+
+    --text-display-sm: 2rem;
+    --text-display-sm--line-height: 3.5rem;
+    --text-display-sm--font-weight: 700;
+
+    /* Tablet display heading */
+
+    --text-display-md: 2.5rem;
+    --text-display-md--line-height: 4.5rem;
+    --text-display-md--font-weight: 700;
+
+    /* Tablet section heading */
+
+    --text-heading-md: 1.875rem;
+    --text-heading-md--line-height: 3.5rem;
+    --text-heading-md--font-weight: 700;
+
+    /* Mobile card heading */
+
+    --text-card-title-sm: 1.125rem;
+    --text-card-title-sm--line-height: 2rem;
+    --text-card-title-sm--font-weight: 700;
+
+    /* Mobile section label */
+
+    --text-eyebrow-sm: 0.875rem;
+    --text-eyebrow-sm--line-height: 1.5rem;
+    --text-eyebrow-sm--font-weight: 700;
+
+    /* Mobile description */
+
+    --text-description-sm: 1rem;
+    --text-description-sm--line-height: 2rem;
+    --text-description-sm--font-weight: 400;
+
+    /* Tablet description */
+
+    --text-description-md: 1.125rem;
+    --text-description-md--line-height: 2.125rem;
+    --text-description-md--font-weight: 400;
+
+    /* Arabic narration and transcript */
+
+    --text-transcript: 1.25rem;
+    --text-transcript--line-height: 2.75rem;
+    --text-transcript--font-weight: 400;
+
+    --text-transcript-md: 1.375rem;
+    --text-transcript-md--line-height: 3rem;
+    --text-transcript-md--font-weight: 400;
+
+    --text-transcript-lg: 1.5rem;
+    --text-transcript-lg--line-height: 3.25rem;
+    --text-transcript-lg--font-weight: 400;
 }
 
 @theme inline {
