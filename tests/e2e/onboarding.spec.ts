@@ -294,6 +294,18 @@ test('completes mobile onboarding without provider polling', async ({
             page.getByText('صوت تجريبي'),
         ).toBeVisible();
 
+        await expect(
+            page.getByRole('textbox', {
+                name: 'النص العربي المراد تسجيله',
+            }),
+        ).toBeVisible();
+
+        await expect(
+            page.getByRole('button', {
+                name: 'مراجعة التسجيل',
+            }),
+        ).toBeDisabled();
+
         expect(providerRequests).toEqual([
             '/api/v1/audio/dictionaries',
             '/api/v1/audio/voices',

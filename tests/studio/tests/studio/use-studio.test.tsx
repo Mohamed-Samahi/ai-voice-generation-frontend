@@ -1,0 +1,278 @@
+import type { ReactNode } from 'react';
+
+import {
+    act,
+    renderHook,
+    waitFor,
+} from '@testing-library/react';
+
+import {
+    QueryClientProvider,
+} from '@tanstack/react-query';
+
+import {
+    afterEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vitest';
+
+import {
+    createQueryClient,
+} from '@/lib/query/query-client';
+
+import {
+    useStudio,
+} from '@/hooks/studio/use-studio';
+
+import {
+    StudioApi,
+} from '@/features/studio/studio.api';
+
+import type {
+    GenerationInput,
+    GenerationPreview,
+    WorkflowSession,
+} from '@/features/studio/studio.schema';
+
+const input: GenerationInput = {
+    text: 'السَّلَامُ عَلَيْكُمْ.',
+    deliveryStyle: 'auto',
+    requiredTagIds: [],
+};
+
+const preview: GenerationPreview = {
+    confirmationId:
+        '5a3977fb-3df7-4f39-92bd-176060e1f156',
+
+    title: 'تأكيد توليد التسجيل الصوتي',
+
+    counts: {
+        words: 2,
+        characters: 20,
+        sentences: 1,
+    },
+
+    voice: {
+        id: 'voice-1',
+        name: 'صوت تجريبي',
+
+        settings: {
+            stability: 0.5,
+            similarity_boost: 0.8,
+        },
+    },
+
+    deliveryStyle: {
+        id: 'auto',
+        label: 'تلقائي',
+    },
+
+    requiredTags: [],
+
+    dictionary: {
+        enabled: false,
+        id: null,
+    },
+
+    usageNotice: 'سيتم احتساب الاستخدام.',
+
+    actions: {
+        confirm: 'بدء التوليد',
+        cancel: 'إلغاء',
+    },
+};
+
+const session: WorkflowSession = {
+    sessionId: 'session-1',
+    status: 'idle',
+    audioRevision: 0,
+    totalSentences: 0,
+    completedSentences: 0,
+    hasFinalAudio: false,
+    currentStep: null,
+    failure: null,
+
+    progress: {
+        stage: 'idle',
+        step: null,
+        attempt: 0,
+        sentenceNumber: null,
+        totalSentences: 0,
+        message: 'الجلسة جاهزة.',
+    },
+
+    createdAt: '2026-01-01T00:00:00.000Z',
+    expiresAt: '2030-01-01T00:00:00.000Z',
+};
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+function setup() {
+    const client = createQueryClient();
+
+    function Wrapper({
+        children,
+    }: {
+        children: ReactNode;
+    }) {
+        return (
+            <QueryClientProvider client={client}>
+                {children}
+            </QueryClientProvider>
+        );
+    }
+
+    vi.spyOn(StudioApi.prototype, 'create')
+        .mockResolvedValue(session);
+
+    vi.spyOn(StudioApi.prototype, 'preview')
+        .mockResolvedValue(preview);
+
+    vi.spyOn(StudioApi.prototype, 'subscribe')
+        .mockImplementation(
+            (signal) =>
+                new Promise<void>((resolve) => {
+                    signal.addEventListener(
+                        'abort',
+                        () => resolve(),
+                        { once: true },
+                    );
+                }),
+        );
+
+    const hook = renderHook(
+        () => useStudio('user-1'),
+        { wrapper: Wrapper },
+    );
+
+    return {
+        ...hook,
+        client,
+    };
+}
+
+describe('Generation workflow', () => {
+    it('does not generate when preview is dismissed', async () => {
+        const { result, client } = setup();
+
+        const prepare = vi.spyOn(
+            StudioApi.prototype,
+            'prepare',
+        );
+
+        const generate = vi.spyOn(
+            StudioApi.prototype,
+            'generate',
+        );
+
+        vi.spyOn(StudioApi.prototype, 'dismiss')
+            .mockResolvedValue(undefined);
+
+        act(() => {
+            result.current.requestPreview(input);
+        });
+
+        await waitFor(() => {
+            expect(result.current.preview).toEqual(preview);
+        });
+
+        act(() => {
+            result.current.dismissPreview();
+        });
+
+        await waitFor(() => {
+            expect(result.current.preview).toBeNull();
+        });
+
+        expect(prepare).not.toHaveBeenCalled();
+
+        expect(generate).not.toHaveBeenCalled();
+
+        client.clear();
+    });
+
+    it('starts exactly one generation after double confirmation', async () => {
+        const { result, client } = setup();
+
+        const prepare = vi
+            .spyOn(StudioApi.prototype, 'prepare')
+            .mockResolvedValue({
+                sessionId: 'session-1',
+                status: 'prepared',
+
+                sentences: [
+                    {
+                        id: 's0',
+                        index: 0,
+                        originalText: input.text,
+                        words: [],
+                    },
+                ],
+            });
+
+        const generate = vi
+            .spyOn(StudioApi.prototype, 'generate')
+            .mockResolvedValue({
+                sessionId: 'session-1',
+                status: 'reviewing',
+                completedSentences: 1,
+                hasFinalAudio: true,
+            });
+
+        vi.spyOn(StudioApi.prototype, 'current')
+            .mockResolvedValue({
+                ...session,
+                status: 'reviewing',
+                audioRevision: 1,
+                hasFinalAudio: true,
+                totalSentences: 1,
+                completedSentences: 1,
+            });
+
+        act(() => {
+            result.current.requestPreview(input);
+        });
+
+        await waitFor(() => {
+            expect(result.current.preview).toEqual(preview);
+        });
+
+        act(() => {
+            result.current.confirmGeneration();
+            result.current.confirmGeneration();
+        });
+
+        await waitFor(() => {
+            expect(result.current.session?.status).toBe(
+                'reviewing',
+            );
+        });
+
+        expect(prepare).toHaveBeenCalledTimes(1);
+
+        expect(generate).toHaveBeenCalledTimes(1);
+
+        client.clear();
+    });
+
+    it('prevents downloading before approval', () => {
+        const { result, client } = setup();
+
+        const download = vi.spyOn(
+            StudioApi.prototype,
+            'download',
+        );
+
+        act(() => {
+            result.current.download();
+        });
+
+        expect(download).not.toHaveBeenCalled();
+
+        client.clear();
+    });
+});

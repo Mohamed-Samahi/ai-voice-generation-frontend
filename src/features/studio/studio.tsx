@@ -1,0 +1,422 @@
+'use client';
+
+import {
+    useState,
+} from 'react';
+
+import dynamic from 'next/dynamic';
+
+import Link from 'next/link';
+
+import { Button } from '@/components/ui/button';
+
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetHeader,
+    SheetTitle,
+} from '@/components/ui/sheet';
+
+import {
+    ConfirmAction,
+} from '@/components/shared/confirm-action';
+
+import { useSettings } from '@/hooks/settings/use-settings';
+
+import { useAuthSession } from '@/hooks/auth/use-auth-session';
+
+import { useStudio } from '@/hooks/studio/use-studio';
+
+import {
+    useStudioGuard,
+} from '@/hooks/studio/use-studio-guard';
+
+import type {
+    Settings,
+} from '@/features/settings/settings.schema';
+
+import type {
+    GenerationInput,
+} from './studio.schema';
+
+import { ScriptEditor } from './script-editor';
+
+import {
+    GenerationPreviewDialog,
+} from './generation-preview';
+
+import {
+    GenerationProgress,
+} from './generation-progress';
+
+const AccountSettings = dynamic(
+    () =>
+        import(
+            '@/features/settings/account-settings'
+        ).then((module) => module.AccountSettings),
+);
+
+const RecordingReview = dynamic(
+    () =>
+        import('./recording-review').then(
+            (module) => module.RecordingReview,
+        ),
+    {
+        loading: () => (
+            <p role="status">
+                جارٍ تجهيز مشغّل التسجيل...
+            </p>
+        ),
+    },
+);
+
+function initialInput(
+    settings: Settings,
+): GenerationInput {
+    return {
+        text: '',
+
+        deliveryStyle: settings.deliveryStyle,
+
+        requiredTagIds: settings.personalTags
+            .filter((tag) => tag.requiredByDefault)
+            .map((tag) => tag.id),
+    };
+}
+
+interface StudioWorkspaceProps {
+    userId: string;
+    settings: Settings;
+    limit: number;
+}
+
+function StudioWorkspace({
+    userId,
+    settings,
+    limit,
+}: StudioWorkspaceProps) {
+    const studio = useStudio(userId);
+
+    const [settingsOpen, setSettingsOpen] =
+        useState(false);
+
+    const [input, setInput] = useState<GenerationInput>(
+        () => initialInput(settings),
+    );
+
+    const status = studio.session?.status;
+
+    const generating =
+        studio.operation === 'generate' ||
+        studio.operation === 'retry' ||
+        status === 'processing' ||
+        status === 'generated';
+
+    const reviewing =
+        (
+            status === 'reviewing' ||
+            status === 'approved'
+        ) &&
+        studio.session?.hasFinalAudio &&
+        !generating &&
+        !studio.uncertain;
+
+    const editing =
+        (!status || status === 'idle') &&
+        !generating &&
+        !studio.uncertain;
+
+    const dirty =
+        !studio.downloaded &&
+        (
+            input.text.length > 0 ||
+            Boolean(studio.session)
+        );
+
+    const guard = useStudioGuard({
+        dirty,
+        busy: generating || studio.isPending,
+    });
+
+    function reset() {
+        studio.discard(() => {
+            setInput(initialInput(settings));
+
+            window.scrollTo({ top: 0 });
+        });
+    }
+
+    function restartWithDraft() {
+        studio.discard(() => {
+            setInput((current) => ({
+                ...initialInput(settings),
+                text: current.text,
+            }));
+
+            window.scrollTo({ top: 0 });
+        });
+    }
+
+    function requestPreview() {
+        const availableIds = new Set([
+            ...settings.builtInTags.map((tag) => tag.id),
+            ...settings.personalTags.map((tag) => tag.id),
+        ]);
+
+        studio.requestPreview({
+            ...input,
+
+            requiredTagIds: input.requiredTagIds.filter(
+                (id) => availableIds.has(id),
+            ),
+        });
+    }
+
+    return (
+        <div className="section-content">
+            <header className="section-header">
+                <span className="heading-label">
+                    الاستوديو الصوتي
+                </span>
+
+                <h1 className="heading-section">
+                    {reviewing
+                        ? 'راجع تسجيلك الصوتي'
+                        : 'أنشئ تسجيلك الصوتي'}
+                </h1>
+            </header>
+
+            {editing && (
+                <>
+                    {!settings.onboarding
+                        .readyForGeneration ? (
+                        <section className="studio-panel">
+                            <h2 className="heading-card">
+                                أكمل إعداد حسابك
+                            </h2>
+
+                            <p className="body-text">
+                                اربط حسابات الخدمات واختر
+                                الصوت للبدء.
+                            </p>
+
+                            {input.text ? (
+                                <Button
+                                    className="min-h-12"
+                                    onClick={() =>
+                                        setSettingsOpen(true)
+                                    }
+                                >
+                                    مراجعة الإعدادات
+                                </Button>
+                            ) : (
+                                <Button
+                                    asChild
+                                    className="min-h-12"
+                                >
+                                    <Link href="/setup">
+                                        إكمال الإعداد
+                                    </Link>
+                                </Button>
+                            )}
+                        </section>
+                    ) : (
+                        <ScriptEditor
+                            input={input}
+                            settings={settings}
+                            limit={limit}
+                            pending={studio.isPending}
+                            onChange={setInput}
+                            onPreview={requestPreview}
+                            onSettings={() =>
+                                setSettingsOpen(true)
+                            }
+                        />
+                    )}
+
+                    {studio.error && !studio.preview && (
+                        <p
+                            role="alert"
+                            className="settings-error"
+                        >
+                            {studio.error}
+                        </p>
+                    )}
+                </>
+            )}
+
+            {studio.preview && (
+                <GenerationPreviewDialog
+                    preview={studio.preview}
+                    pending={studio.isPending}
+                    error={studio.error}
+                    onConfirm={studio.confirmGeneration}
+                    onDismiss={studio.dismissPreview}
+                />
+            )}
+
+            {!editing && !reviewing && (
+                <GenerationProgress
+                    key={studio.session?.failure?.id ?? 'run'}
+                    studio={studio}
+                    onSettings={() =>
+                        setSettingsOpen(true)
+                    }
+                />
+            )}
+
+            {reviewing && (
+                <RecordingReview
+                    key={studio.session?.audioRevision}
+                    studio={studio}
+                />
+            )}
+
+            {studio.session &&
+                !generating &&
+                !studio.isPending &&
+                !studio.uncertain &&
+                !studio.preview && (
+                    <div className="studio-actions">
+                        {status === 'failed' && (
+                            <ConfirmAction
+                                trigger={
+                                    <Button variant="outline">
+                                        بدء جلسة جديدة بالنص نفسه
+                                    </Button>
+                                }
+                                title="بدء جلسة جديدة"
+                                description="سيتم الاحتفاظ بالنص والتخلّي عن المقاطع المؤقتة. سيتطلب التوليد الجديد تأكيدًا آخر."
+                                confirmLabel="الاحتفاظ بالنص والمتابعة"
+                                onConfirm={restartWithDraft}
+                            />
+                        )}
+
+                        <ConfirmAction
+                            trigger={
+                                <Button
+                                    variant="outline"
+                                    title="إنهاء الجلسة الحالية وبدء تسجيل جديد"
+                                >
+                                    تسجيل جديد
+                                </Button>
+                            }
+                            title="بدء تسجيل جديد"
+                            description="سيتم حذف الجلسة المؤقتة الحالية. تأكد من تنزيل التسجيل إذا كنت ترغب في الاحتفاظ به."
+                            confirmLabel="بدء تسجيل جديد"
+                            onConfirm={reset}
+                        />
+                    </div>
+                )}
+
+            <Sheet
+                open={settingsOpen}
+                onOpenChange={setSettingsOpen}
+            >
+                <SheetContent
+                    dir="rtl"
+                    side="right"
+                    className="w-full overflow-y-auto p-4 sm:max-w-2xl sm:p-6"
+                >
+                    <SheetHeader>
+                        <SheetTitle>
+                            إعدادات التسجيل
+                        </SheetTitle>
+
+                        <SheetDescription>
+                            يمكنك مراجعة الإعدادات دون فقدان
+                            النص المكتوب. تغيير مفاتيح الخدمات
+                            أثناء جلسة مؤكدة يتطلب بدء جلسة جديدة.
+                        </SheetDescription>
+                    </SheetHeader>
+
+                    {settingsOpen && (
+                        <AccountSettings
+                            userId={userId}
+                            settings={settings}
+                        />
+                    )}
+                </SheetContent>
+            </Sheet>
+
+            <AlertDialog
+                open={guard.open}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        guard.stay();
+                    }
+                }}
+            >
+                <AlertDialogContent dir="rtl">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            مغادرة الاستوديو
+                        </AlertDialogTitle>
+
+                        <AlertDialogDescription>
+                            {generating || studio.uncertain
+                                ? 'توجد عملية قيد التنفيذ أو تحتاج إلى التحقق من حالتها. انتظر قبل مغادرة الاستوديو.'
+                                : 'ستفقد النص والمقاطع المؤقتة غير المحفوظة. هل تريد مغادرة الاستوديو؟'}
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>
+                            البقاء في الاستوديو
+                        </AlertDialogCancel>
+
+                        {!generating && !studio.uncertain && (
+                            <AlertDialogAction
+                                disabled={studio.isPending}
+                                onClick={(event) => {
+                                    event.preventDefault();
+
+                                    studio.discard(
+                                        guard.leave,
+                                    );
+                                }}
+                            >
+                                التخلّي والمغادرة
+                            </AlertDialogAction>
+                        )}
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+        </div>
+    );
+}
+
+interface StudioProps {
+    limit: number;
+}
+
+export function Studio({ limit }: StudioProps) {
+    const { data: session } = useAuthSession();
+
+    const { data: settings } = useSettings();
+
+    if (!session || !settings) {
+        return null;
+    }
+
+    return (
+        <StudioWorkspace
+            key={session.user.id}
+            userId={session.user.id}
+            settings={settings}
+            limit={limit}
+        />
+    );
+}
