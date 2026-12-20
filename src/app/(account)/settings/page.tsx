@@ -27,12 +27,28 @@ import { useLogout } from '@/hooks/auth/use-logout';
 
 import { useSettings } from '@/hooks/settings/use-settings';
 
+import { useIsMutating } from '@tanstack/react-query';
+
+import {
+    AccountSettings,
+} from '@/features/settings/account-settings';
+
+import {
+    settingsKeys,
+} from '@/features/settings/settings.api';
+
 export default function SettingsPage() {
     const { data: session } = useAuthSession();
 
     const { data: settings } = useSettings();
 
     const logout = useLogout();
+
+    const savingSettings = useIsMutating({
+        mutationKey: settingsKeys.update(
+            session?.user.id ?? '',
+        ),
+    });
 
     if (!session || !settings) {
         return null;
@@ -64,7 +80,7 @@ export default function SettingsPage() {
                     </div>
 
                     <div className="min-w-0">
-                        <h2 className="heading-card break-words">
+                        <h2 className="heading-card wrap-break-word">
                             {session.user.name ?? 'حساب Google'}
                         </h2>
 
@@ -99,7 +115,7 @@ export default function SettingsPage() {
                             <Button
                                 variant="destructive"
                                 className="min-h-11"
-                                disabled={logout.isPending}
+                                disabled={logout.isPending || savingSettings > 0}
                                 title="تسجيل الخروج من هذا الحساب"
                             >
                                 <LogOut aria-hidden="true" />
@@ -118,8 +134,9 @@ export default function SettingsPage() {
 
                                 <AlertDialogDescription>
                                     هل تريد تسجيل الخروج من حسابك؟
-                                    ستبقى إعداداتك وتسجيلاتك المحفوظة
-                                    متاحة عند تسجيل الدخول مرة أخرى.
+                                    ستبقى إعداداتك وتسجيلاتك المحفوظة متاحة
+                                    عند تسجيل الدخول مرة أخرى.
+                                    ستفقد أي تغييرات لم تحفظها بعد.
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
 
@@ -138,6 +155,12 @@ export default function SettingsPage() {
                     </AlertDialog>
                 </div>
             </div>
+
+            <AccountSettings
+                key={session.user.id}
+                userId={session.user.id}
+                settings={settings}
+            />
         </section>
     );
 }

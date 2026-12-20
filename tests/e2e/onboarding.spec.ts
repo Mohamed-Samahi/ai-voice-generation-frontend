@@ -1,0 +1,322 @@
+import { createServer } from 'node:http';
+
+import {
+    expect,
+    test,
+} from '@playwright/test';
+
+import { settingsFixture } from '../fixtures/settings';
+
+import type {
+    Settings,
+    UpdateSettings,
+} from '../../src/features/settings/settings.schema';
+
+test.use({
+    viewport: {
+        width: 390,
+        height: 844,
+    },
+});
+
+test('completes mobile onboarding without provider polling', async ({
+    page,
+    context,
+}) => {
+    const token = 'b'.repeat(64);
+
+    const settings: Settings =
+        structuredClone(settingsFixture);
+
+    const providerRequests: string[] = [];
+
+    let settingsWrites = 0;
+
+    const server = createServer(async (request, response) => {
+        response.setHeader(
+            'Content-Type',
+            'application/json',
+        );
+
+        function send(data: unknown, status = 200) {
+            response.writeHead(status);
+            response.end(JSON.stringify(data));
+        }
+
+        if (
+            !request.headers.cookie?.includes(
+                `voice_session=${token}`,
+            )
+        ) {
+            send(
+                {
+                    code: 'AUTH_REQUIRED',
+                    message: 'يرجى تسجيل الدخول.',
+                },
+                401,
+            );
+
+            return;
+        }
+
+        if (request.url === '/api/v1/auth/me') {
+            send({
+                user: {
+                    id: 'user-1',
+                    name: 'محمد',
+                    email: null,
+                    picture: null,
+                },
+                expiresAt: '2030-01-01T00:00:00.000Z',
+            });
+
+            return;
+        }
+
+        if (
+            request.url === '/api/v1/settings' &&
+            request.method === 'GET'
+        ) {
+            send(settings);
+            return;
+        }
+
+        if (
+            request.url === '/api/v1/settings' &&
+            request.method === 'PATCH'
+        ) {
+            settingsWrites++;
+
+            let body = '';
+
+            for await (const chunk of request) {
+                body += chunk.toString();
+            }
+
+            const input = JSON.parse(body) as UpdateSettings;
+
+            if (input.geminiApiKey) {
+                if (
+                    input.geminiApiKey ===
+                    'invalid-gemini-test-key'
+                ) {
+                    send(
+                        {
+                            code: 'GEMINI_KEY_INVALID',
+                            message: 'مفتاح Gemini غير صالح.',
+                        },
+                        422,
+                    );
+
+                    return;
+                }
+
+                settings.geminiApiKey = '********1234';
+
+                settings.onboarding.geminiConfigured = true;
+
+                settings.verification.geminiModelReadAt =
+                    new Date().toISOString();
+            }
+
+            if (input.elevenLabsApiKey) {
+                settings.elevenLabsApiKey = '********5678';
+
+                settings.onboarding.elevenLabsConfigured =
+                    true;
+
+                settings.verification.elevenLabsVoicesReadAt =
+                    new Date().toISOString();
+            }
+
+            if (input.selectedVoiceId) {
+                settings.selectedVoiceId =
+                    input.selectedVoiceId;
+
+                settings.selectedVoiceName = 'صوت تجريبي';
+
+                settings.onboarding.voiceSelected = true;
+            }
+
+            settings.onboarding.readyForGeneration =
+                settings.onboarding.geminiConfigured &&
+                settings.onboarding.elevenLabsConfigured &&
+                settings.onboarding.voiceSelected;
+
+            settings.settingsRevision++;
+
+            send(settings);
+
+            return;
+        }
+
+        if (request.url?.startsWith('/api/v1/audio/')) {
+            providerRequests.push(request.url);
+        }
+
+        if (request.url === '/api/v1/audio/voices') {
+            send({
+                total: 1,
+                voices: [
+                    {
+                        id: 'voice-1',
+                        name: 'صوت تجريبي',
+                        category: null,
+                        previewUrl: null,
+                    },
+                ],
+            });
+
+            return;
+        }
+
+        if (request.url === '/api/v1/audio/dictionaries') {
+            send({
+                total: 0,
+                dictionaries: [],
+            });
+
+            return;
+        }
+
+        send({}, 404);
+    });
+
+    await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(43123, '127.0.0.1', resolve);
+    });
+
+    try {
+        await context.addCookies([
+            {
+                name: 'voice_session',
+                value: token,
+                url: 'http://localhost:3001',
+                httpOnly: true,
+            },
+        ]);
+
+        await page.goto('/setup');
+
+        await expect(
+            page.getByRole('heading', {
+                name: 'ربط حساب Gemini',
+            }),
+        ).toBeVisible();
+
+        expect(providerRequests).toEqual([]);
+
+        await page.locator('#geminiApiKey').fill(
+            'invalid-gemini-test-key',
+        );
+
+        await page.getByRole('button', {
+            name: 'التحقق والحفظ',
+        }).click();
+
+        await expect(
+            page.getByText('مفتاح Gemini غير صالح.'),
+        ).toBeVisible();
+
+        await expect(
+            page.locator('#geminiApiKey'),
+        ).toHaveValue('');
+
+        await page.locator('#geminiApiKey').fill(
+            'fake-gemini-key-1234',
+        );
+
+        await page.getByRole('button', {
+            name: 'التحقق والحفظ',
+        }).click();
+
+        await expect(
+            page.getByRole('heading', {
+                name: 'ربط حساب ElevenLabs',
+            }),
+        ).toBeVisible();
+
+        await page.reload();
+
+        await expect(
+            page.getByRole('heading', {
+                name: 'ربط حساب ElevenLabs',
+            }),
+        ).toBeVisible();
+
+        await page.locator('#elevenLabsApiKey').fill(
+            'fake-elevenlabs-key-5678',
+        );
+
+        await page.getByRole('button', {
+            name: 'التحقق والحفظ',
+        }).click();
+
+        await expect(
+            page.getByRole('heading', {
+                name: 'اختيار الصوت',
+            }),
+        ).toBeVisible();
+
+        expect(providerRequests).toEqual([]);
+
+        await page.getByRole('button', {
+            name: 'عرض القواميس',
+        }).click();
+
+        await page.getByRole('button', {
+            name: 'إنشاء قاموس جديد',
+        }).click();
+
+        await page.getByRole('button', {
+            name: 'إلغاء',
+            exact: true,
+        }).click();
+
+        expect(providerRequests).toHaveLength(1);
+
+        await page.getByRole('button', {
+            name: 'عرض الأصوات',
+        }).click();
+
+        await page.locator('#selected-voice').selectOption(
+            'voice-1',
+        );
+
+        await page.getByRole('button', {
+            name: 'المتابعة دون قاموس',
+        }).click();
+
+        await expect(page).toHaveURL(/\/studio$/);
+
+        await expect(
+            page.getByText('صوت تجريبي'),
+        ).toBeVisible();
+
+        expect(providerRequests).toEqual([
+            '/api/v1/audio/dictionaries',
+            '/api/v1/audio/voices',
+        ]);
+
+        expect(settingsWrites).toBe(4);
+
+        await page.goto('/');
+
+        await expect(page).toHaveURL(/\/studio$/);
+
+        expect(providerRequests).toHaveLength(2);
+
+        const overflow = await page.evaluate(
+            () =>
+                document.documentElement.scrollWidth >
+                window.innerWidth,
+        );
+
+        expect(overflow).toBe(false);
+    } finally {
+        await new Promise<void>((resolve) => {
+            server.close(() => resolve());
+        });
+    }
+});
