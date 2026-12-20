@@ -1185,6 +1185,71 @@ export function useStudio(userId: string) {
         });
     }
 
+    function approve(title?: string) {
+        if (
+            !session ||
+            uncertain ||
+            correction ||
+            session.failure ||
+            selectedWordIds.length > 0 ||
+            !session.hasFinalAudio ||
+            !['reviewing', 'approved'].includes(
+                session.status,
+            )
+        ) {
+            return;
+        }
+
+        if (
+            approval &&
+            (
+                !approval.history.canRetry ||
+                (approval.history.retryAt ?? 0) > Date.now()
+            )
+        ) {
+            return;
+        }
+
+        const revision = session.audioRevision;
+
+        run('approve', async (signal) => {
+            const latest = await synchronize(signal);
+
+            if (
+                latest.audioRevision !== revision ||
+                !latest.hasFinalAudio ||
+                latest.failure ||
+                !['reviewing', 'approved'].includes(
+                    latest.status,
+                )
+            ) {
+                setError(
+                    'تغيّرت نسخة التسجيل. راجع النسخة الحالية قبل اعتمادها.',
+                );
+
+                return;
+            }
+
+            const result = await api.approve(
+                revision,
+                title,
+                signal,
+            );
+
+            signal.throwIfAborted();
+
+            setApproval(result);
+
+            setSession({
+                ...latest,
+                status: 'approved',
+                audioRevision: result.audioRevision,
+            });
+
+            toast.success('تم اعتماد التسجيل الصوتي.');
+        });
+    }
+
     function download() {
         if (
             session?.status !== 'approved' ||
@@ -1297,6 +1362,7 @@ export function useStudio(userId: string) {
         retry,
         restoreScript,
         continueAudio,
+        approve,
         download,
         discard,
 
