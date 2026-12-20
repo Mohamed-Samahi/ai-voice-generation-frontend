@@ -6,7 +6,24 @@ import {
     useState,
 } from 'react';
 
-import { useMutation } from '@tanstack/react-query';
+import {
+    useMutation,
+    useQueryClient,
+} from '@tanstack/react-query';
+
+import {
+    settingsKeys,
+} from '@/features/settings/settings.api';
+
+import {
+    audioKeys,
+} from '@/features/audio/audio.api';
+
+import type {
+    AppliedCorrection,
+    CorrectionProposal,
+    CorrectionRound,
+} from '@/features/corrections/correction.schema';
 
 import { toast } from 'sonner';
 
@@ -30,6 +47,10 @@ import {
     getErrorMessage,
 } from '@/lib/api/api-error';
 
+import {
+    MAX_CORRECTION_WORDS,
+} from '@/features/corrections/correction.schema';
+
 type Operation =
     | 'preview'
     | 'dismiss'
@@ -39,7 +60,11 @@ type Operation =
     | 'restore'
     | 'approve'
     | 'download'
-    | 'discard';
+    | 'discard'
+    | 'correction-preview'
+    | 'correction-dismiss'
+    | 'correction-confirm'
+    | 'correction-apply';
 
 type StudioTask = (
     signal: AbortSignal,
@@ -63,6 +88,17 @@ function isMissingSession(error: unknown) {
 
 export function useStudio(userId: string) {
     const [api] = useState(() => new StudioApi());
+
+    const queryClient = useQueryClient();
+
+    const [correction, setCorrection] =
+        useState<CorrectionRound | null>(null);
+
+    const [clipRevisions, setClipRevisions] =
+        useState<Record<string, number>>({});
+
+    const [selectedWordIds, setSelectedWordIds] =
+        useState<string[]>([]);
 
     const [session, setSession] =
         useState<WorkflowSession | null>(null);
@@ -124,6 +160,11 @@ export function useStudio(userId: string) {
         setUncertain(false);
         setStreamLost(false);
         setRetryAt(undefined);
+        setCorrection(null);
+
+        setSelectedWordIds([]);
+
+        setClipRevisions({});
     }
 
     useEffect(() => {
@@ -249,6 +290,185 @@ export function useStudio(userId: string) {
         void connect();
     }
 
+    function invalidateDictionaryResources() {
+        void queryClient.invalidateQueries({
+            queryKey: settingsKeys.current(userId),
+            exact: true,
+        });
+
+        void queryClient.invalidateQueries({
+            queryKey: [
+                ...audioKeys.owner(userId),
+                'dictionaries',
+            ],
+
+            refetchType: 'none',
+        });
+
+        void queryClient.invalidateQueries({
+            queryKey: [
+                ...audioKeys.owner(userId),
+                'entries',
+            ],
+
+            refetchType: 'none',
+        });
+    }
+
+    function advanceAudioRevision(
+        revision: number,
+        affectedSentenceIds: string[],
+    ) {
+        setClipRevisions((previous) => {
+            const next = { ...previous };
+
+            for (const id of affectedSentenceIds) {
+                next[id] = revision;
+            }
+
+            return next;
+        });
+
+        setCorrection(null);
+
+        setSelectedWordIds([]);
+
+        setApproval(null);
+
+        setDownloaded(false);
+
+        setRetryAt(undefined);
+
+        setUncertain(false);
+
+        setError(null);
+
+        invalidateDictionaryResources();
+    }
+
+    function acceptProposal(
+        result: CorrectionProposal,
+    ) {
+        if (
+            !correction ||
+            result.sessionId !== session?.sessionId ||
+            result.confirmationId !==
+            correction.preview.confirmationId ||
+            result.audioRevision !==
+            correction.preview.audioRevision
+        ) {
+            throw new Error('Unexpected correction proposal');
+        }
+
+        const expected = new Set(
+            correction.preview.selectedWords.map(
+                (word) => word.wordId,
+            ),
+        );
+
+        const returned = new Set(
+            result.corrections.map((item) => item.wordId),
+        );
+
+        if (
+            expected.size !== returned.size ||
+            result.corrections.length !== expected.size ||
+            [...returned].some((id) => !expected.has(id))
+        ) {
+            throw new Error('Incomplete correction proposal');
+        }
+
+        setCorrection((current) => {
+            if (!current) {
+                return current;
+            }
+
+            return {
+                ...current,
+                proposal: result,
+            };
+        });
+
+        setSession((current) =>
+            current
+                ? {
+                    ...current,
+                    status: 'reviewing',
+                    currentStep: null,
+                    failure: null,
+                }
+                : current,
+        );
+
+        setError(null);
+
+        setRetryAt(undefined);
+
+        setUncertain(false);
+    }
+
+    function acceptAppliedCorrection(
+        result: AppliedCorrection,
+    ) {
+        if (
+            !correction ||
+            result.sessionId !== session?.sessionId ||
+            result.confirmationId !==
+            correction.preview.confirmationId ||
+            result.audioRevision !==
+            correction.preview.audioRevision + 1
+        ) {
+            throw new Error('Unexpected correction revision');
+        }
+
+        const expected = new Set(
+            correction.preview.affectedSentenceIds,
+        );
+
+        const returned = new Set(
+            result.affectedSentenceIds,
+        );
+
+        if (
+            expected.size !== returned.size ||
+            [...returned].some((id) => !expected.has(id))
+        ) {
+            throw new Error('Unexpected sentence replacements');
+        }
+
+        advanceAudioRevision(
+            result.audioRevision,
+            result.affectedSentenceIds,
+        );
+
+        setSession((current) =>
+            current
+                ? {
+                    ...current,
+
+                    status: result.status,
+
+                    audioRevision: result.audioRevision,
+
+                    hasFinalAudio: true,
+
+                    currentStep: null,
+
+                    failure: null,
+
+                    completedSentences:
+                        current.totalSentences,
+                }
+                : current,
+        );
+
+        setProgress(null);
+
+        toast.success(result.message, {
+            id: `correction-${result.audioRevision}`,
+        });
+    }
+
     async function synchronize(signal: AbortSignal) {
         const latest = await api.current(
             AbortSignal.any([
@@ -258,6 +478,29 @@ export function useStudio(userId: string) {
         );
 
         signal.throwIfAborted();
+
+        if (
+            session &&
+            session.audioRevision > 0 &&
+            latest.audioRevision !== session.audioRevision &&
+            latest.hasFinalAudio
+        ) {
+            const knownCorrection =
+                correction?.proposal &&
+                latest.audioRevision ===
+                correction.preview.audioRevision + 1;
+
+            const affectedIds = knownCorrection
+                ? correction.preview.affectedSentenceIds
+                : script?.sentences.map(
+                    (sentence) => sentence.id,
+                ) ?? [];
+
+            advanceAudioRevision(
+                latest.audioRevision,
+                affectedIds,
+            );
+        }
 
         setSession(latest);
 
@@ -336,7 +579,11 @@ export function useStudio(userId: string) {
             task.operation === 'retry' ||
             task.operation === 'restore' ||
             task.operation === 'approve' ||
-            task.operation === 'refresh'
+            task.operation === 'refresh' ||
+            task.operation === 'correction-preview' ||
+            task.operation === 'correction-confirm' ||
+            task.operation === 'correction-apply' ||
+            task.operation === 'correction-dismiss'
         ) {
             setPreview(null);
 
@@ -344,8 +591,35 @@ export function useStudio(userId: string) {
                 try {
                     const latest = await synchronize(signal);
 
+                    if (
+                        correction &&
+                        latest.audioRevision >
+                        correction.preview.audioRevision
+                    ) {
+                        return;
+                    }
+
                     if (latest.failure) {
                         setError(latest.failure.message);
+                    }
+
+                    if (
+                        cause instanceof ApiError &&
+                        cause.code === 'CORRECTION_PREVIEW_STALE' &&
+                        !latest.failure &&
+                        task.operation === 'correction-dismiss'
+                    ) {
+                        setCorrection(null);
+                    }
+
+                    if (
+                        task.operation === 'correction-apply' ||
+                        (
+                            task.operation === 'retry' &&
+                            correction?.proposal
+                        )
+                    ) {
+                        invalidateDictionaryResources();
                     }
 
                     return;
@@ -571,6 +845,22 @@ export function useStudio(userId: string) {
 
             signal.throwIfAborted();
 
+            if ('corrections' in result) {
+                closeStream();
+
+                acceptProposal(result);
+
+                return;
+            }
+
+            if ('regeneratedSentences' in result) {
+                closeStream();
+
+                acceptAppliedCorrection(result);
+
+                return;
+            }
+
             if ('sentences' in result) {
                 setScript(result);
 
@@ -658,64 +948,240 @@ export function useStudio(userId: string) {
         });
     }
 
-    function approve(title?: string) {
+    function toggleWord(wordId: string) {
         if (
-            !session ||
-            uncertain ||
-            !session.hasFinalAudio ||
-            !['reviewing', 'approved'].includes(
-                session.status,
-            )
+            lockedRef.current ||
+            correction ||
+            session?.status !== 'reviewing' ||
+            session.failure ||
+            uncertain
         ) {
             return;
         }
 
+        setSelectedWordIds((current) => {
+            if (current.includes(wordId)) {
+                return current.filter((id) => id !== wordId);
+            }
+
+            if (current.length >= MAX_CORRECTION_WORDS) {
+                return current;
+            }
+
+            return [...current, wordId];
+        });
+    }
+
+    function clearSelection() {
         if (
-            approval &&
-            (
-                !approval.history.canRetry ||
-                (approval.history.retryAt ?? 0) > Date.now()
-            )
+            lockedRef.current ||
+            correction ||
+            uncertain
         ) {
             return;
         }
+
+        setSelectedWordIds([]);
+
+        setError(null);
+    }
+
+    function requestCorrectionPreview() {
+        if (
+            !session ||
+            !script ||
+            session.status !== 'reviewing' ||
+            session.failure ||
+            !session.hasFinalAudio ||
+            !selectedWordIds.length ||
+            correction ||
+            uncertain
+        ) {
+            return;
+        }
+
+        const ids = [...selectedWordIds];
 
         const revision = session.audioRevision;
 
-        run('approve', async (signal) => {
-            const latest = await synchronize(signal);
+        run('correction-preview', async (signal) => {
+            const result = await api.previewCorrection(
+                ids,
+
+                AbortSignal.any([
+                    signal,
+                    AbortSignal.timeout(20_000),
+                ]),
+            );
+
+            signal.throwIfAborted();
 
             if (
-                latest.audioRevision !== revision ||
-                !latest.hasFinalAudio ||
-                !['reviewing', 'approved'].includes(
-                    latest.status,
+                result.audioRevision !== revision ||
+                result.selectedWordCount !== ids.length ||
+                result.selectedWords.some(
+                    (word) => !ids.includes(word.wordId),
                 )
             ) {
-                setError(
-                    'تغيّرت نسخة التسجيل. راجع النسخة الحالية قبل اعتمادها.',
+                await api.dismissCorrection(
+                    result.confirmationId,
+                    signal,
                 );
 
-                return;
+                throw new Error('Stale correction selection');
             }
 
-            const result = await api.approve(
-                revision,
-                title,
+            setCorrection({
+                preview: result,
+            });
+        });
+    }
+
+    function dismissCorrection() {
+        if (
+            !correction ||
+            session?.status !== 'reviewing' ||
+            uncertain
+        ) {
+            return;
+        }
+
+        const id = correction.preview.confirmationId;
+
+        run('correction-dismiss', async (signal) => {
+            await api.dismissCorrection(
+                id,
+
+                AbortSignal.any([
+                    signal,
+                    AbortSignal.timeout(15_000),
+                ]),
+            );
+
+            signal.throwIfAborted();
+
+            if (correction.proposal) {
+                invalidateDictionaryResources();
+            }
+
+            setCorrection(null);
+
+            setError(null);
+
+            setRetryAt(undefined);
+
+            setProgress(null);
+
+            setSession((current) =>
+                current
+                    ? {
+                        ...current,
+                        status: 'reviewing',
+                        currentStep: null,
+                        failure: null,
+                    }
+                    : current,
+            );
+
+            // Keep selected words and all existing audio.
+        });
+    }
+
+    function confirmCorrection(
+        allowDictionaryCreation: boolean,
+    ) {
+        if (
+            !correction ||
+            correction.proposal ||
+            session?.status !== 'reviewing' ||
+            session.failure ||
+            uncertain ||
+            correction.preview.audioRevision !==
+            session.audioRevision
+        ) {
+            return;
+        }
+
+        const { preview } = correction;
+
+        const needsDictionary =
+            preview.dictionary.requiresCreationConfirmation;
+
+        if (needsDictionary && !allowDictionaryCreation) {
+            return;
+        }
+
+        const consent =
+            needsDictionary && allowDictionaryCreation;
+
+        run('correction-confirm', async (signal) => {
+            setCorrection((current) =>
+                current
+                    ? {
+                        ...current,
+                        allowDictionaryCreation: consent,
+                    }
+                    : current,
+            );
+
+            setProgress(null);
+
+            openStream();
+
+            const result = await api.confirmCorrection(
+                {
+                    confirmationId: preview.confirmationId,
+
+                    audioRevision: preview.audioRevision,
+
+                    allowDictionaryCreation: consent,
+                },
+
                 signal,
             );
 
             signal.throwIfAborted();
 
-            setApproval(result);
+            closeStream();
 
-            setSession({
-                ...latest,
-                status: 'approved',
-                audioRevision: result.audioRevision,
-            });
+            acceptProposal(result);
+        });
+    }
 
-            toast.success('تم اعتماد التسجيل الصوتي.');
+    function applyCorrection() {
+        if (
+            !correction?.proposal ||
+            session?.status !== 'reviewing' ||
+            session.failure ||
+            uncertain ||
+            correction.preview.audioRevision !==
+            session.audioRevision
+        ) {
+            return;
+        }
+
+        const { preview } = correction;
+
+        run('correction-apply', async (signal) => {
+            setProgress(null);
+
+            openStream();
+
+            const result = await api.applyCorrection(
+                {
+                    confirmationId: preview.confirmationId,
+
+                    audioRevision: preview.audioRevision,
+                },
+
+                signal,
+            );
+
+            signal.throwIfAborted();
+
+            closeStream();
+
+            acceptAppliedCorrection(result);
         });
     }
 
@@ -831,9 +1297,26 @@ export function useStudio(userId: string) {
         retry,
         restoreScript,
         continueAudio,
-        approve,
         download,
         discard,
+
+        correction,
+
+        clipRevisions,
+
+        selectedWordIds,
+
+        toggleWord,
+
+        clearSelection,
+
+        requestCorrectionPreview,
+
+        dismissCorrection,
+
+        confirmCorrection,
+
+        applyCorrection,
     };
 }
 
