@@ -1,0 +1,842 @@
+'use client';
+
+import {
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
+
+import { useMutation } from '@tanstack/react-query';
+
+import { toast } from 'sonner';
+
+import {
+    StudioApi,
+    studioKeys,
+} from '@/features/studio/studio.api';
+
+import {
+    workflowFailureSchema,
+    type Approval,
+    type GenerationInput,
+    type GenerationPreview,
+    type PreparedScript,
+    type WorkflowProgress,
+    type WorkflowSession,
+} from '@/features/studio/studio.schema';
+
+import {
+    ApiError,
+    getErrorMessage,
+} from '@/lib/api/api-error';
+
+type Operation =
+    | 'preview'
+    | 'dismiss'
+    | 'generate'
+    | 'retry'
+    | 'refresh'
+    | 'restore'
+    | 'approve'
+    | 'download'
+    | 'discard';
+
+type StudioTask = (
+    signal: AbortSignal,
+) => Promise<void>;
+
+interface PendingTask {
+    execute: StudioTask;
+    controller: AbortController;
+    operation: Operation;
+}
+
+function isMissingSession(error: unknown) {
+    return (
+        error instanceof ApiError &&
+        (
+            error.code === 'SESSION_MISSING' ||
+            error.code === 'SESSION_CLOSED'
+        )
+    );
+}
+
+export function useStudio(userId: string) {
+    const [api] = useState(() => new StudioApi());
+
+    const [session, setSession] =
+        useState<WorkflowSession | null>(null);
+
+    const [preview, setPreview] =
+        useState<GenerationPreview | null>(null);
+
+    const [script, setScript] =
+        useState<PreparedScript | null>(null);
+
+    const [approval, setApproval] =
+        useState<Approval | null>(null);
+
+    const [progress, setProgress] =
+        useState<WorkflowProgress | null>(null);
+
+    const [operation, setOperation] =
+        useState<Operation | null>(null);
+
+    const [error, setError] = useState<string | null>(null);
+
+    const [retryAt, setRetryAt] = useState<number>();
+
+    const [uncertain, setUncertain] = useState(false);
+
+    const [streamLost, setStreamLost] = useState(false);
+
+    const [downloaded, setDownloaded] = useState(false);
+
+    const taskRef = useRef<PendingTask | null>(null);
+
+    const streamRef = useRef<AbortController | null>(null);
+
+    const confirmationRef = useRef<string | null>(null);
+
+    const lockedRef = useRef(false);
+
+    const mountedRef = useRef(false);
+
+    function closeStream() {
+        streamRef.current?.abort();
+
+        streamRef.current = null;
+    }
+
+    function clearWorkflow() {
+        closeStream();
+
+        api.clear();
+
+        confirmationRef.current = null;
+
+        setSession(null);
+        setScript(null);
+        setPreview(null);
+        setApproval(null);
+        setProgress(null);
+        setDownloaded(false);
+        setUncertain(false);
+        setStreamLost(false);
+        setRetryAt(undefined);
+    }
+
+    useEffect(() => {
+        mountedRef.current = true;
+
+        function release() {
+            taskRef.current?.controller.abort();
+
+            streamRef.current?.abort();
+
+            api.clear();
+        }
+
+        window.addEventListener('auth:expired', release);
+
+        window.addEventListener('voice:clear', release);
+
+        return () => {
+            mountedRef.current = false;
+
+            release();
+
+            window.removeEventListener(
+                'auth:expired',
+                release,
+            );
+
+            window.removeEventListener(
+                'voice:clear',
+                release,
+            );
+        };
+    }, [api]);
+
+    function openStream() {
+        closeStream();
+
+        const controller = new AbortController();
+
+        streamRef.current = controller;
+
+        setStreamLost(false);
+
+        async function connect() {
+            const delays = [0, 1000, 3000];
+
+            for (const delay of delays) {
+                if (controller.signal.aborted) {
+                    return;
+                }
+
+                if (delay > 0) {
+                    await new Promise<void>((resolve) => {
+                        window.setTimeout(resolve, delay);
+                    });
+                }
+
+                if (controller.signal.aborted) {
+                    return;
+                }
+
+                try {
+                    await api.subscribe(
+                        controller.signal,
+                        (event) => {
+                            if (
+                                controller.signal.aborted ||
+                                !mountedRef.current
+                            ) {
+                                return;
+                            }
+
+                            setStreamLost(false);
+
+                            setProgress(event.progress);
+
+                            setSession((current) => {
+                                if (
+                                    !current ||
+                                    current.sessionId !==
+                                    event.sessionId
+                                ) {
+                                    return current;
+                                }
+
+                                return {
+                                    ...current,
+
+                                    status: event.status,
+
+                                    progress: event.progress,
+
+                                    failure: event.failure,
+                                };
+                            });
+                        },
+                    );
+                } catch (cause) {
+                    if (controller.signal.aborted) {
+                        return;
+                    }
+
+                    if (
+                        isMissingSession(cause) ||
+                        (
+                            cause instanceof ApiError &&
+                            cause.status === 401
+                        )
+                    ) {
+                        break;
+                    }
+                }
+            }
+
+            if (
+                !controller.signal.aborted &&
+                mountedRef.current
+            ) {
+                setStreamLost(true);
+            }
+        }
+
+        void connect();
+    }
+
+    async function synchronize(signal: AbortSignal) {
+        const latest = await api.current(
+            AbortSignal.any([
+                signal,
+                AbortSignal.timeout(15_000),
+            ]),
+        );
+
+        signal.throwIfAborted();
+
+        setSession(latest);
+
+        setProgress(latest.progress);
+
+        setUncertain(false);
+
+        if (latest.failure?.retryAt) {
+            setRetryAt((previous) =>
+                Math.max(
+                    previous ?? 0,
+                    latest.failure?.retryAt ?? 0,
+                ),
+            );
+        }
+
+        if (latest.status === 'idle') {
+            confirmationRef.current = null;
+
+            setPreview(null);
+        }
+
+        return latest;
+    }
+
+    async function handleFailure(
+        cause: unknown,
+        task: PendingTask,
+    ) {
+        const { signal } = task.controller;
+
+        if (signal.aborted || !mountedRef.current) {
+            return;
+        }
+
+        const message = getErrorMessage(cause);
+
+        const failure =
+            cause instanceof ApiError
+                ? workflowFailureSchema.safeParse(
+                    cause.failure,
+                )
+                : null;
+
+        setError(
+            failure?.success
+                ? failure.data.message
+                : message,
+        );
+
+        if (cause instanceof ApiError && cause.retryAfter) {
+            setRetryAt(
+                Date.now() + cause.retryAfter * 1000,
+            );
+        }
+
+        if (isMissingSession(cause)) {
+            clearWorkflow();
+
+            setError(message);
+
+            return;
+        }
+
+        if (
+            task.operation === 'dismiss' &&
+            cause instanceof ApiError &&
+            cause.code === 'PREVIEW_STALE'
+        ) {
+            setPreview(null);
+            return;
+        }
+
+        if (
+            task.operation === 'generate' ||
+            task.operation === 'retry' ||
+            task.operation === 'restore' ||
+            task.operation === 'approve' ||
+            task.operation === 'refresh'
+        ) {
+            setPreview(null);
+
+            if (api.hasSession) {
+                try {
+                    const latest = await synchronize(signal);
+
+                    if (latest.failure) {
+                        setError(latest.failure.message);
+                    }
+
+                    return;
+                } catch (refreshError) {
+                    if (signal.aborted) {
+                        return;
+                    }
+
+                    if (isMissingSession(refreshError)) {
+                        clearWorkflow();
+
+                        setError(
+                            getErrorMessage(refreshError),
+                        );
+
+                        return;
+                    }
+
+                    setUncertain(true);
+                }
+            }
+        }
+    }
+
+    const mutation = useMutation({
+        mutationKey: studioKeys.operation(userId),
+
+        retry: false,
+
+        gcTime: 0,
+
+        networkMode: 'always',
+
+        mutationFn: async () => {
+            const task = taskRef.current;
+
+            if (!task) {
+                return;
+            }
+
+            try {
+                await task.execute(task.controller.signal);
+            } catch (cause) {
+                await handleFailure(cause, task);
+            } finally {
+                closeStream();
+
+                if (taskRef.current === task) {
+                    taskRef.current = null;
+
+                    lockedRef.current = false;
+
+                    if (mountedRef.current) {
+                        setOperation(null);
+                    }
+                }
+            }
+        },
+    });
+
+    function run(
+        name: Operation,
+        execute: StudioTask,
+    ) {
+        if (lockedRef.current || !mountedRef.current) {
+            return;
+        }
+
+        lockedRef.current = true;
+
+        setOperation(name);
+
+        setError(null);
+
+        setStreamLost(false);
+
+        if (name !== 'refresh') {
+            setRetryAt(undefined);
+        }
+
+        taskRef.current = {
+            execute,
+            controller: new AbortController(),
+            operation: name,
+        };
+
+        mutation.mutate();
+    }
+
+    function requestPreview(input: GenerationInput) {
+        run('preview', async (signal) => {
+            const requestSignal = AbortSignal.any([
+                signal,
+                AbortSignal.timeout(20_000),
+            ]);
+
+            if (!api.hasSession) {
+                const created = await api.create(
+                    input.text,
+                    requestSignal,
+                );
+
+                setSession(created);
+            }
+
+            const result = await api.preview(
+                input,
+                requestSignal,
+            );
+
+            signal.throwIfAborted();
+
+            setPreview(result);
+        });
+    }
+
+    function dismissPreview() {
+        if (!preview) {
+            return;
+        }
+
+        const id = preview.confirmationId;
+
+        run('dismiss', async (signal) => {
+            await api.dismiss(
+                id,
+                AbortSignal.any([
+                    signal,
+                    AbortSignal.timeout(15_000),
+                ]),
+            );
+
+            signal.throwIfAborted();
+
+            setPreview(null);
+
+            confirmationRef.current = null;
+        });
+    }
+
+    async function generateAudio(signal: AbortSignal) {
+        const result = await api.generate(signal);
+
+        signal.throwIfAborted();
+
+        if (
+            result.status !== 'reviewing' ||
+            !result.hasFinalAudio
+        ) {
+            setUncertain(true);
+        }
+
+        await synchronize(signal);
+    }
+
+    function confirmGeneration() {
+        if (!preview || uncertain) {
+            return;
+        }
+
+        const id = preview.confirmationId;
+
+        run('generate', async (signal) => {
+            confirmationRef.current = id;
+
+            setPreview(null);
+
+            setProgress(null);
+
+            openStream();
+
+            const prepared = await api.prepare(id, signal);
+
+            signal.throwIfAborted();
+
+            setScript(prepared);
+
+            await generateAudio(signal);
+        });
+    }
+
+    function retry(usageChecked: boolean) {
+        const failure = session?.failure;
+
+        if (
+            !failure ||
+            failure.recovery === 'stop' ||
+            uncertain ||
+            Math.max(
+                retryAt ?? 0,
+                failure.retryAt ?? 0,
+            ) > Date.now()
+        ) {
+            return;
+        }
+
+        if (
+            failure.recovery === 'auto' &&
+            !failure.retryable
+        ) {
+            return;
+        }
+
+        if (
+            (
+                failure.recovery === 'review' ||
+                failure.recovery === 'fix'
+            ) &&
+            !usageChecked
+        ) {
+            return;
+        }
+
+        run('retry', async (signal) => {
+            openStream();
+
+            const result = await api.retry(
+                failure.id,
+                failure.recovery === 'review' &&
+                usageChecked,
+                signal,
+            );
+
+            signal.throwIfAborted();
+
+            if ('sentences' in result) {
+                setScript(result);
+
+                await generateAudio(signal);
+
+                return;
+            }
+
+            await synchronize(signal);
+        });
+    }
+
+    function refresh() {
+        if (!api.hasSession) {
+            return;
+        }
+
+        run('refresh', async (signal) => {
+            await synchronize(signal);
+        });
+    }
+
+    function restoreScript() {
+        const id = confirmationRef.current;
+
+        if (
+            !id ||
+            !session ||
+            ![
+                'prepared',
+                'reviewing',
+                'approved',
+            ].includes(session.status)
+        ) {
+            return;
+        }
+
+        run('restore', async (signal) => {
+            const latest = await synchronize(signal);
+
+            if (
+                ![
+                    'prepared',
+                    'reviewing',
+                    'approved',
+                ].includes(latest.status)
+            ) {
+                return;
+            }
+
+            // The backend returns the existing prepared
+            // script for the same confirmed identifier.
+            const restored = await api.prepare(
+                id,
+                signal,
+            );
+
+            signal.throwIfAborted();
+
+            setScript(restored);
+
+            await synchronize(signal);
+        });
+    }
+
+    function continueAudio() {
+        if (
+            session?.status !== 'prepared' ||
+            !script ||
+            uncertain
+        ) {
+            return;
+        }
+
+        run('generate', async (signal) => {
+            const latest = await synchronize(signal);
+
+            if (latest.status !== 'prepared') {
+                return;
+            }
+
+            openStream();
+
+            await generateAudio(signal);
+        });
+    }
+
+    function approve(title?: string) {
+        if (
+            !session ||
+            uncertain ||
+            !session.hasFinalAudio ||
+            !['reviewing', 'approved'].includes(
+                session.status,
+            )
+        ) {
+            return;
+        }
+
+        if (
+            approval &&
+            (
+                !approval.history.canRetry ||
+                (approval.history.retryAt ?? 0) > Date.now()
+            )
+        ) {
+            return;
+        }
+
+        const revision = session.audioRevision;
+
+        run('approve', async (signal) => {
+            const latest = await synchronize(signal);
+
+            if (
+                latest.audioRevision !== revision ||
+                !latest.hasFinalAudio ||
+                !['reviewing', 'approved'].includes(
+                    latest.status,
+                )
+            ) {
+                setError(
+                    'تغيّرت نسخة التسجيل. راجع النسخة الحالية قبل اعتمادها.',
+                );
+
+                return;
+            }
+
+            const result = await api.approve(
+                revision,
+                title,
+                signal,
+            );
+
+            signal.throwIfAborted();
+
+            setApproval(result);
+
+            setSession({
+                ...latest,
+                status: 'approved',
+                audioRevision: result.audioRevision,
+            });
+
+            toast.success('تم اعتماد التسجيل الصوتي.');
+        });
+    }
+
+    function download() {
+        if (
+            session?.status !== 'approved' ||
+            !session.hasFinalAudio ||
+            uncertain
+        ) {
+            return;
+        }
+
+        const revision = session.audioRevision;
+
+        run('download', async (signal) => {
+            const latest = await synchronize(signal);
+
+            if (
+                latest.status !== 'approved' ||
+                latest.audioRevision !== revision
+            ) {
+                setError(
+                    'تغيّرت حالة التسجيل. راجع النسخة الحالية.',
+                );
+
+                return;
+            }
+
+            const blob = await api.download(signal);
+
+            signal.throwIfAborted();
+
+            const url = URL.createObjectURL(blob);
+
+            const anchor = document.createElement('a');
+
+            anchor.href = url;
+
+            anchor.download = `recording-${revision}.mp3`;
+
+            document.body.appendChild(anchor);
+
+            anchor.click();
+
+            anchor.remove();
+
+            window.setTimeout(() => {
+                URL.revokeObjectURL(url);
+            }, 60_000);
+
+            setDownloaded(true);
+
+            toast.success('بدأ تنزيل التسجيل.');
+        });
+    }
+
+    function discard(onSuccess?: () => void) {
+        if (
+            session?.status === 'processing' ||
+            session?.status === 'generated' ||
+            uncertain
+        ) {
+            return;
+        }
+
+        run('discard', async (signal) => {
+            if (api.hasSession) {
+                try {
+                    await api.discard(
+                        AbortSignal.any([
+                            signal,
+                            AbortSignal.timeout(15_000),
+                        ]),
+                    );
+                } catch (cause) {
+                    if (!isMissingSession(cause)) {
+                        throw cause;
+                    }
+                }
+            }
+
+            signal.throwIfAborted();
+
+            clearWorkflow();
+
+            setError(null);
+
+            onSuccess?.();
+        });
+    }
+
+    return {
+        api,
+        session,
+        preview,
+        script,
+        approval,
+        progress,
+        operation,
+        error,
+        retryAt,
+        uncertain,
+        streamLost,
+        downloaded,
+
+        isPending:
+            operation !== null || mutation.isPending,
+
+        requestPreview,
+        dismissPreview,
+        confirmGeneration,
+        refresh,
+        retry,
+        restoreScript,
+        continueAudio,
+        approve,
+        download,
+        discard,
+    };
+}
+
+export type StudioController = ReturnType<
+    typeof useStudio
+>;

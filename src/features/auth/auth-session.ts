@@ -17,6 +17,10 @@ export function notifyAuthChange() {
 export function clearAuthState(
     queryClient: QueryClient,
 ) {
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('voice:clear'));
+    }
+
     void queryClient.cancelQueries();
 
     queryClient.clear();
