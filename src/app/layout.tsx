@@ -5,6 +5,8 @@ import { IBM_Plex_Sans_Arabic } from 'next/font/google';
 
 import { AppProviders } from '@/providers/app-providers';
 
+import { connection } from 'next/server';
+
 import './globals.css';
 
 const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
@@ -48,7 +50,10 @@ interface RootLayoutProps {
   children: ReactNode;
 }
 
-export default function RootLayout({ children }: RootLayoutProps) {
+export default async function RootLayout({
+  children,
+}: RootLayoutProps) {
+  await connection();
   return (
     <html
       lang="ar"
