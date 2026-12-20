@@ -530,6 +530,37 @@ test('corrects five words across two of eighteen sentences', async ({
                     return;
                 }
 
+                if (
+                    path === '/approve' &&
+                    method === 'POST'
+                ) {
+                    expect(body).toEqual({
+                        audioRevision: 2,
+                    });
+
+                    await route.fulfill({
+                        json: {
+                            sessionId: 'session-1',
+
+                            status: 'approved',
+
+                            audioRevision: 2,
+
+                            history: {
+                                status: 'saved',
+
+                                recordingId: 'recording-1',
+
+                                message: 'تم حفظ التسجيل في السجل بنجاح.',
+
+                                canRetry: false,
+                            },
+                        },
+                    });
+
+                    return;
+                }
+
                 await route.fulfill({
                     status: 404,
 
@@ -685,6 +716,33 @@ test('corrects five words across two of eighteen sentences', async ({
             page.getByRole('button', {
                 name: 'تنزيل التسجيل MP3',
             }),
+        ).toHaveCount(0);
+
+        await page.getByRole('button', {
+            name: 'اعتماد التسجيل',
+            exact: true,
+        }).click();
+
+        await page.getByRole('button', {
+            name: 'تأكيد الاعتماد',
+            exact: true,
+        }).click();
+
+        await expect(
+            page.getByText(
+                'تم حفظ التسجيل في السجل بنجاح.',
+                { exact: true },
+            ),
+        ).toBeVisible();
+
+        await expect(
+            page.getByRole('button', {
+                name: 'تنزيل التسجيل MP3',
+            }),
+        ).toBeEnabled();
+
+        await expect(
+            page.locator('[data-word-id]'),
         ).toHaveCount(0);
     } finally {
         await new Promise<void>((resolve) => {
