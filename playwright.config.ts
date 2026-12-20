@@ -34,7 +34,11 @@ export default defineConfig({
 
         env: {
             API_ORIGIN: 'http://127.0.0.1:43123',
+
             AUTH_COOKIE_NAME: 'voice_session',
+
+            GOOGLE_CLIENT_ID:
+                'test-client.apps.googleusercontent.com',
         },
     },
 });

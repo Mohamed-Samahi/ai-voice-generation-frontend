@@ -1,3 +1,8 @@
+import {
+    apiJson,
+    apiRequest,
+} from '@/lib/api/api-client';
+
 import { ApiError } from '@/lib/api/api-error';
 
 import {
@@ -17,36 +22,51 @@ interface GetCurrentUserOptions {
     signal?: AbortSignal;
 }
 
-export async function getCurrentUser({
-    origin = '',
-    cookie,
-    signal,
-}: GetCurrentUserOptions = {}): Promise<AuthSession | null> {
-    const response = await fetch(`${origin}/api/v1/auth/me`, {
-        credentials: 'include',
+export async function getCurrentUser(
+    options: GetCurrentUserOptions = {},
+): Promise<AuthSession | null> {
+    try {
+        const data = await apiJson('/auth/me', options);
 
-        cache: 'no-store',
-
-        signal,
-
-        headers: cookie
-            ? {
-                Cookie: cookie,
-            }
-            : undefined,
-    });
-
-    if (!response.ok) {
-        const error = await ApiError.fromResponse(response);
-
-        if (error.code === 'AUTH_REQUIRED') {
+        return authSessionSchema.parse(data);
+    } catch (error) {
+        if (
+            error instanceof ApiError &&
+            error.code === 'AUTH_REQUIRED'
+        ) {
             return null;
         }
 
         throw error;
     }
+}
 
-    const data: unknown = await response.json();
+export async function loginWithGoogle(
+    credential: string,
+): Promise<AuthSession> {
+    const data = await apiJson('/auth/google', {
+        method: 'POST',
+
+        body: {
+            credential,
+        },
+
+        signal: AbortSignal.timeout(15_000),
+    });
 
     return authSessionSchema.parse(data);
+}
+
+export async function logout(): Promise<void> {
+    await apiRequest('/auth/logout', {
+        method: 'POST',
+
+        signal: AbortSignal.timeout(10_000),
+    });
+}
+
+export async function checkApiHealth(): Promise<void> {
+    await apiRequest('/health', {
+        signal: AbortSignal.timeout(8_000),
+    });
 }

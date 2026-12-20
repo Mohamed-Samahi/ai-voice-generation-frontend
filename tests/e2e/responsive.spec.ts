@@ -66,7 +66,13 @@ for (const viewport of viewports) {
             height: viewport.height,
         });
 
-        await page.goto('/');
+        await page.route(
+            'https://accounts.google.com/**',
+
+            (route) => route.abort(),
+        );
+
+        await page.goto('/sign-in');
 
         const container = page.locator('.app-container').first();
 

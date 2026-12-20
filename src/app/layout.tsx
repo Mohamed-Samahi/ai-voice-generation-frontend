@@ -36,6 +36,12 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: '#418764',
+
+  width: 'device-width',
+
+  initialScale: 1,
+
+  viewportFit: 'cover',
 };
 
 interface RootLayoutProps {
