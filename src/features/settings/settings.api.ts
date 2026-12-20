@@ -1,4 +1,7 @@
-import { apiJson } from '@/lib/api/api-client';
+import {
+    apiJson,
+    apiRequest,
+} from '@/lib/api/api-client';
 
 import {
     settingsSchema,
@@ -43,4 +46,29 @@ export async function updateSettings(
     });
 
     return settingsSchema.parse(data);
+}
+
+export async function deleteAccount(
+    userId: string,
+): Promise<void> {
+    const response = await apiRequest(
+        '/settings/account',
+        {
+            method: 'DELETE',
+
+            headers: {
+                'X-Expected-User': encodeURIComponent(userId),
+            },
+
+            body: {
+                confirmation: 'DELETE',
+            },
+
+            signal: AbortSignal.timeout(30_000),
+        },
+    );
+
+    if (response.status !== 204) {
+        throw new Error('Unexpected account deletion response');
+    }
 }

@@ -37,6 +37,10 @@ import {
     settingsKeys,
 } from '@/features/settings/settings.api';
 
+import {
+    DeleteAccount,
+} from '@/features/settings/delete-account';
+
 export default function SettingsPage() {
     const { data: session } = useAuthSession();
 
@@ -160,6 +164,17 @@ export default function SettingsPage() {
                 key={session.user.id}
                 userId={session.user.id}
                 settings={settings}
+            />
+
+            <DeleteAccount
+                key={`delete-${session.user.id}`}
+                userId={session.user.id}
+                name={session.user.name}
+                email={session.user.email}
+                disabled={
+                    logout.isPending ||
+                    savingSettings > 0
+                }
             />
         </section>
     );
