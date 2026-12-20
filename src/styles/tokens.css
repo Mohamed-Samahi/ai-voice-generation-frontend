@@ -1,0 +1,107 @@
+@theme static {
+    /* Primary — Green */
+
+    --color-primary-50: #f1f8f4;
+    --color-primary-100: #ddeee2;
+    --color-primary-500: #418764;
+    --color-primary-600: #2f6c4f;
+    --color-primary-700: #265640;
+    --color-primary-950: #0e2019;
+
+    /* Secondary — Gold */
+
+    --color-secondary-100: #f0f0e4;
+    --color-secondary-500: #a89b67;
+    --color-secondary-600: #9b8a5b;
+    --color-secondary-700: #81704d;
+
+    /* Tertiary — Neutral */
+
+    --color-tertiary-50: #f7f7f7;
+    --color-tertiary-300: #c8c8c8;
+    --color-tertiary-600: #888888;
+    --color-tertiary-700: #7b7b7b;
+    --color-tertiary-950: #363636;
+
+    /* Additional Khatem colors */
+
+    --color-heading-card: #101828;
+
+    /* Shadows */
+
+    --shadow-surface: 0px 0px 40px 0px #36363614;
+
+    /* Gradients */
+
+    --background-image-green-gradient: linear-gradient(180deg,
+            #3e8e68 0%,
+            #2e6b4e 100%);
+
+    /* Font weights */
+
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+
+    /* Hero heading */
+
+    --text-display: 2.25rem;
+    --text-display--line-height: 3.75rem;
+    --text-display--font-weight: 700;
+
+    --text-display-lg: 3.25rem;
+    --text-display-lg--line-height: 6.0625rem;
+    --text-display-lg--font-weight: 700;
+
+    /* Section heading */
+
+    --text-heading: 1.625rem;
+    --text-heading--line-height: 3rem;
+    --text-heading--font-weight: 700;
+
+    --text-heading-lg: 2.25rem;
+    --text-heading-lg--line-height: 4.25rem;
+    --text-heading-lg--font-weight: 700;
+
+    /* Card heading */
+
+    --text-card-title: 1.25rem;
+    --text-card-title--line-height: 2.25rem;
+    --text-card-title--font-weight: 700;
+
+    /* Section label */
+
+    --text-eyebrow: 1rem;
+    --text-eyebrow--line-height: 1.5rem;
+    --text-eyebrow--font-weight: 700;
+
+    /* Descriptions */
+
+    --text-description: 1.25rem;
+    --text-description--line-height: 2.3125rem;
+    --text-description--font-weight: 400;
+
+    /* Body */
+
+    --text-body: 1rem;
+    --text-body--line-height: 2rem;
+    --text-body--font-weight: 400;
+
+    /* Input text */
+
+    --text-field: 0.875rem;
+    --text-field--line-height: 1.625rem;
+    --text-field--font-weight: 400;
+
+    /* Small labels */
+
+    --text-caption: 0.75rem;
+    --text-caption--line-height: 1rem;
+    --text-caption--font-weight: 600;
+}
+
+@theme inline {
+    --font-sans: var(--font-ibm-plex-arabic), Arial, sans-serif;
+    --font-heading: var(--font-ibm-plex-arabic), Arial, sans-serif;
+}

@@ -1,26 +1,212 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "../styles/tokens.css";
+
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --radius: 0.625rem;
+
+  --background: #ffffff;
+  --foreground: var(--color-primary-950);
+
+  --card: #ffffff;
+  --card-foreground: var(--color-primary-950);
+
+  --popover: #ffffff;
+  --popover-foreground: var(--color-primary-950);
+
+  --primary: var(--color-primary-500);
+  --primary-foreground: #ffffff;
+
+  --secondary: var(--color-secondary-100);
+  --secondary-foreground: var(--color-secondary-700);
+
+  --muted: var(--color-tertiary-50);
+  --muted-foreground: var(--color-tertiary-700);
+
+  --accent: var(--color-primary-50);
+  --accent-foreground: var(--color-primary-700);
+
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+
+  --border: var(--color-tertiary-300);
+  --input: var(--color-tertiary-300);
+  --ring: var(--color-primary-500);
+
+  --chart-1: var(--color-primary-500);
+  --chart-2: var(--color-secondary-500);
+  --chart-3: var(--color-primary-700);
+  --chart-4: var(--color-secondary-700);
+  --chart-5: var(--color-tertiary-600);
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: var(--color-primary-950);
+
+  --sidebar-primary: var(--color-primary-500);
+  --sidebar-primary-foreground: #ffffff;
+
+  --sidebar-accent: var(--color-primary-50);
+  --sidebar-accent-foreground: var(--color-primary-700);
+
+  --sidebar-border: var(--color-tertiary-300);
+  --sidebar-ring: var(--color-primary-500);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .app-container {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .heading-display {
+    @apply text-display lg:text-display-lg;
+  }
+
+  .heading-section {
+    @apply text-heading text-primary-950 lg:text-heading-lg;
+  }
+
+  .heading-card {
+    @apply text-card-title text-heading-card;
+  }
+
+  .heading-label {
+    @apply text-eyebrow text-secondary-600;
+  }
+
+  .description {
+    @apply text-description text-tertiary-600;
+  }
+
+  .body-text {
+    @apply text-body text-tertiary-950;
+  }
+}
+
+/* Application notifications */
+
+html[dir='rtl'] [data-sonner-toaster] {
+  font-family: var(--font-ibm-plex-arabic), Arial, sans-serif;
+
+  --success-bg: var(--color-primary-50);
+  --success-border: var(--color-primary-100);
+  --success-text: var(--color-primary-700);
+
+  --info-bg: var(--background);
+  --info-border: var(--color-primary-100);
+  --info-text: var(--color-primary-700);
+
+  --warning-bg: var(--color-secondary-100);
+  --warning-border: var(--color-secondary-500);
+  --warning-text: var(--color-secondary-700);
+
+  --error-bg: #fef2f2;
+  --error-border: #fecaca;
+  --error-text: var(--destructive);
+}
+
+html[dir='rtl'] [data-sonner-toast] {
+  text-align: start;
+  line-height: 1.8;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+html[dir='rtl'] [data-sonner-toast] [data-title] {
+  font-weight: 600;
+}
+
+html[dir='rtl'] [data-sonner-toast] [data-description] {
+  font-weight: 400;
+  line-height: 1.8;
 }
