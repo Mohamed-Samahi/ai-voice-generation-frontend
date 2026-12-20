@@ -1,0 +1,73 @@
+@layer components {
+    .studio-panel {
+        @apply flex min-w-0 flex-col gap-5;
+        @apply rounded-2xl bg-white p-4 shadow-surface;
+        @apply sm:gap-6 sm:rounded-3xl sm:p-6;
+        @apply lg:p-8;
+    }
+
+    .studio-editor {
+        @apply w-full min-w-0 resize-y;
+        @apply rounded-2xl border border-input;
+        @apply bg-primary-50/40 text-primary-950;
+        @apply px-4 py-5 sm:px-6;
+        @apply text-lg font-normal sm:text-xl;
+        @apply placeholder:text-tertiary-600;
+        @apply transition-colors;
+        @apply focus-visible:border-primary-600;
+        @apply focus-visible:ring-3 focus-visible:ring-primary-100;
+        @apply focus-visible:outline-none;
+        @apply disabled:opacity-60;
+
+        min-height: clamp(17rem, 40dvh, 34rem);
+
+        line-height: 2.1;
+
+        overflow-wrap: anywhere;
+
+        scroll-margin-block: 7rem;
+    }
+
+    .studio-summary {
+        @apply flex min-w-0 flex-wrap items-center;
+        @apply justify-between gap-2;
+        @apply rounded-xl bg-primary-50/70;
+        @apply px-4 py-3;
+        @apply text-primary-950 text-sm leading-7;
+        @apply sm:text-base;
+
+        overflow-wrap: anywhere;
+    }
+
+    .studio-sentence {
+        @apply flex min-w-0 flex-col gap-4;
+        @apply rounded-2xl border border-primary-100;
+        @apply bg-white p-4;
+        @apply sm:p-5;
+    }
+
+    .studio-sentence-text {
+        @apply text-primary-950 text-lg;
+        @apply font-normal whitespace-pre-wrap;
+        @apply sm:text-xl;
+
+        line-height: 2.1;
+
+        overflow-wrap: anywhere;
+    }
+
+    .studio-player {
+        @apply w-full min-w-0;
+
+        min-height: 54px;
+    }
+
+    .studio-actions {
+        @apply flex flex-col gap-3;
+        @apply sm:flex-row sm:flex-wrap;
+    }
+
+    .studio-actions > button {
+        @apply min-h-12 w-full sm:w-auto;
+    }
+}

@@ -5,6 +5,7 @@
 @import "../styles/tokens.css";
 @import "../styles/sections.css";
 @import "../styles/navigation.css";
+@import "../styles/studio.css";
 
 @custom-variant dark (&:is(.dark *));
 
