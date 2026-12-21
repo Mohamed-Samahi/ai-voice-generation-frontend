@@ -40,8 +40,8 @@ import { useAuthSession } from '@/hooks/auth/use-auth-session';
 import { useStudio } from '@/hooks/studio/use-studio';
 
 import {
-    useStudioGuard,
-} from '@/hooks/studio/use-studio-guard';
+    useLeaveGuard,
+} from '@/hooks/use-leave-guard';
 
 import type {
     Settings,
@@ -165,7 +165,7 @@ function StudioWorkspace({
         studio.uncertain ||
         status === 'processing';
 
-    const guard = useStudioGuard({
+    const guard = useLeaveGuard({
         dirty,
         busy: workflowBusy,
     });
@@ -228,8 +228,13 @@ function StudioWorkspace({
                             </h2>
 
                             <p className="body-text">
-                                اربط حسابات الخدمات واختر
-                                الصوت للبدء.
+                                {!settings.onboarding.geminiConfigured
+                                    ? 'اربط حساب Gemini لتجهيز النصوص وإضافة التشكيل وعلامات الأداء.'
+                                    : !settings.onboarding.elevenLabsConfigured
+                                        ? 'اربط حساب ElevenLabs لتتمكن من توليد التسجيلات الصوتية.'
+                                        : !settings.onboarding.voiceSelected
+                                            ? 'اختر الصوت الذي ترغب في استخدامه لتوليد تسجيلاتك.'
+                                            : 'راجع إعدادات حسابك لإكمال خطوات الإعداد.'}
                             </p>
 
                             {input.text ? (
@@ -343,7 +348,16 @@ function StudioWorkspace({
 
             <Sheet
                 open={settingsOpen}
-                onOpenChange={setSettingsOpen}
+                onOpenChange={(open) => {
+                    if (open) {
+                        setSettingsOpen(true);
+                        return;
+                    }
+
+                    guard.request(() => {
+                        setSettingsOpen(false);
+                    });
+                }}
             >
                 <SheetContent
                     dir="rtl"
@@ -374,7 +388,10 @@ function StudioWorkspace({
             <AlertDialog
                 open={guard.open}
                 onOpenChange={(open) => {
-                    if (!open) {
+                    if (
+                        !open &&
+                        studio.operation !== 'discard'
+                    ) {
                         guard.stay();
                     }
                 }}
@@ -382,37 +399,65 @@ function StudioWorkspace({
                 <AlertDialogContent dir="rtl">
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            مغادرة الاستوديو
+                            {guard.local
+                                ? 'تغييرات غير محفوظة'
+                                : 'مغادرة الاستوديو'}
                         </AlertDialogTitle>
 
                         <AlertDialogDescription>
-                            {
-                                workflowBusy
-                                    ? 'توجد عملية قيد التنفيذ أو تحتاج إلى التحقق من حالتها. انتظر قبل مغادرة الاستوديو.'
-                                    : 'ستفقد النص والمقاطع المؤقتة غير المحفوظة. هل تريد مغادرة الاستوديو؟'
-                            }
+                            {guard.saving
+                                ? 'انتظر حتى يكتمل حفظ الإعدادات.'
+                                : guard.local
+                                    ? 'ستفقد تعديلات الإعدادات التي لم تحفظها. سيبقى النص المكتوب متاحًا.'
+                                    : workflowBusy
+                                        ? 'توجد عملية قيد التنفيذ أو تحتاج إلى التحقق من حالتها. انتظر قبل مغادرة الاستوديو.'
+                                        : 'ستفقد النص والمقاطع المؤقتة وأي تغييرات غير محفوظة. هل تريد مغادرة الاستوديو؟'}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 
+                    {studio.error && !guard.local && (
+                        <p
+                            role="alert"
+                            className="settings-error"
+                        >
+                            {studio.error}
+                        </p>
+                    )}
+
                     <AlertDialogFooter>
-                        <AlertDialogCancel>
-                            البقاء في الاستوديو
+                        <AlertDialogCancel
+                            className="min-h-11"
+                            disabled={
+                                studio.operation === 'discard'
+                            }
+                            title="إلغاء المغادرة"
+                        >
+                            البقاء
                         </AlertDialogCancel>
 
-                        {!workflowBusy && (
-                            <AlertDialogAction
-                                disabled={studio.isPending}
-                                onClick={(event) => {
-                                    event.preventDefault();
+                        {!guard.saving &&
+                            (guard.local || !workflowBusy) && (
+                                <AlertDialogAction
+                                    className="min-h-11"
+                                    title="التخلّي عن التغييرات والمتابعة"
+                                    onClick={(event) => {
+                                        event.preventDefault();
 
-                                    studio.discard(
-                                        guard.leave,
-                                    );
-                                }}
-                            >
-                                التخلّي والمغادرة
-                            </AlertDialogAction>
-                        )}
+                                        if (guard.local) {
+                                            guard.leave();
+                                            return;
+                                        }
+
+                                        studio.discard(
+                                            guard.leave,
+                                        );
+                                    }}
+                                >
+                                    {guard.local
+                                        ? 'إغلاق دون حفظ'
+                                        : 'التخلّي والمغادرة'}
+                                </AlertDialogAction>
+                            )}
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

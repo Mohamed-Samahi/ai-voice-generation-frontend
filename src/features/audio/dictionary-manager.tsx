@@ -95,7 +95,21 @@ export function DictionaryManager({
     }
 
     return (
-        <section className="settings-panel">
+        <section
+            className="settings-panel"
+            data-unsaved={
+                Boolean(
+                    selected &&
+                    selected !== settings.dictionaryId,
+                ) || undefined
+            }
+            data-dictionary-unsaved={
+                Boolean(
+                    selected &&
+                    selected !== settings.dictionaryId,
+                ) || undefined
+            }
+        >
             <div className="flex items-center gap-3">
                 <span className="settings-icon">
                     <BookOpen aria-hidden="true" />

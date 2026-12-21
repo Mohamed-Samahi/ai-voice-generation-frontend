@@ -29,6 +29,10 @@ import {
     RecordingsList,
 } from '@/features/recordings/recordings-list';
 
+import {
+    OwnerBoundary,
+} from '@/components/layout/owner-boundary';
+
 export const metadata: Metadata = {
     title: 'التسجيلات',
 };
@@ -106,11 +110,15 @@ export default async function RecordingsPage() {
     }
 
     return (
-        <HydrationBoundary state={dehydrate(queryClient)}>
-            <RecordingsList
-                key={userId}
-                userId={userId}
-            />
-        </HydrationBoundary>
+        <OwnerBoundary userId={userId}>
+            <HydrationBoundary
+                state={dehydrate(queryClient)}
+            >
+                <RecordingsList
+                    key={userId}
+                    userId={userId}
+                />
+            </HydrationBoundary>
+        </OwnerBoundary>
     );
 }

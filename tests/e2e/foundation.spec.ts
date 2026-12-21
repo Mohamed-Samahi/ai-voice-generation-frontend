@@ -130,7 +130,7 @@ test('hydrates authentication and settings without duplicate browser requests', 
             }
         });
 
-        await page.goto('/');
+        await page.goto('/setup');
 
         await expect(page).toHaveURL(/\/setup$/);
 

@@ -27,6 +27,14 @@ import { useSettingsEditor } from '@/hooks/settings/use-settings-editor';
 
 import type { Settings } from '@/features/settings/settings.schema';
 
+import {
+    useLeaveGuard,
+} from '@/hooks/use-leave-guard';
+
+import {
+    UnsavedChangesDialog,
+} from '@/components/shared/unsaved-changes-dialog';
+
 function getCurrentStep(settings: Settings) {
     if (!settings.onboarding.geminiConfigured) {
         return 0;
@@ -51,6 +59,8 @@ function SetupWizard({
     const router = useRouter();
 
     const editor = useSettingsEditor(userId, settings);
+
+    const guard = useLeaveGuard();
 
     const [requestedStep, setRequestedStep] =
         useState<number | null>(null);
@@ -113,14 +123,20 @@ function SetupWizard({
                             role="alert"
                             className="settings-panel"
                         >
-                            <p>
-                                تعذّر تحديث حالة الحساب.
-                            </p>
+                            <p>{editor.refreshError}</p>
 
                             <Button
-                                onClick={() =>
-                                    void editor.refresh()
-                                }
+                                onClick={() => {
+                                    guard.request(() => {
+                                        editor.resetError();
+
+                                        setRequestedStep(step - 1);
+
+                                        window.scrollTo({
+                                            top: 0,
+                                        });
+                                    });
+                                }}
                             >
                                 إعادة تحميل الإعدادات
                             </Button>
@@ -210,6 +226,8 @@ function SetupWizard({
                     </div>
                 </div>
             </div>
+
+            <UnsavedChangesDialog guard={guard} />
         </main>
     );
 }

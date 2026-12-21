@@ -41,12 +41,22 @@ import {
     DeleteAccount,
 } from '@/features/settings/delete-account';
 
+import {
+    useLeaveGuard,
+} from '@/hooks/use-leave-guard';
+
+import {
+    UnsavedChangesDialog,
+} from '@/components/shared/unsaved-changes-dialog';
+
 export default function SettingsPage() {
     const { data: session } = useAuthSession();
 
     const { data: settings } = useSettings();
 
-    const logout = useLogout();
+    const logout = useLogout(session?.user.id ?? '');
+
+    const guard = useLeaveGuard();
 
     const savingSettings = useIsMutating({
         mutationKey: settingsKeys.update(
@@ -176,6 +186,8 @@ export default function SettingsPage() {
                     savingSettings > 0
                 }
             />
+
+            <UnsavedChangesDialog guard={guard} />
         </section>
     );
 }

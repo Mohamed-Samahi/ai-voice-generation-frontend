@@ -11,6 +11,10 @@ import { Toaster } from '@/components/ui/sonner';
 
 import { getQueryClient } from '@/lib/query/query-client';
 
+import {
+    NavigationGuardProvider,
+} from 'nextjs-nav-guard';
+
 interface AppProvidersProps {
     children: ReactNode;
 }
@@ -22,7 +26,9 @@ export function AppProviders({ children }: AppProvidersProps) {
         <QueryClientProvider client={queryClient}>
             <DirectionProvider dir="rtl">
                 <TooltipProvider>
-                    {children}
+                    <NavigationGuardProvider>
+                        {children}
+                    </NavigationGuardProvider>
 
                     <Toaster
                         dir="rtl"
