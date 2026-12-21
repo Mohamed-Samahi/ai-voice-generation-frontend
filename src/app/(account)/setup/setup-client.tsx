@@ -126,17 +126,9 @@ function SetupWizard({
                             <p>{editor.refreshError}</p>
 
                             <Button
-                                onClick={() => {
-                                    guard.request(() => {
-                                        editor.resetError();
-
-                                        setRequestedStep(step - 1);
-
-                                        window.scrollTo({
-                                            top: 0,
-                                        });
-                                    });
-                                }}
+                                className="min-h-11"
+                                onClick={() => void editor.refresh()}
+                                title="إعادة تحميل الإعدادات"
                             >
                                 إعادة تحميل الإعدادات
                             </Button>
@@ -195,12 +187,14 @@ function SetupWizard({
                                 disabled={editor.isPending}
                                 title="العودة إلى الخطوة السابقة"
                                 onClick={() => {
-                                    editor.resetError();
+                                    guard.request(() => {
+                                        editor.resetError();
 
-                                    setRequestedStep(step - 1);
+                                        setRequestedStep(step - 1);
 
-                                    window.scrollTo({
-                                        top: 0,
+                                        window.scrollTo({
+                                            top: 0,
+                                        });
                                     });
                                 }}
                             >
