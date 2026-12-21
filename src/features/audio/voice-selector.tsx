@@ -17,6 +17,10 @@ import type { Settings } from '@/features/settings/settings.schema';
 
 import { getErrorMessage } from '@/lib/api/api-error';
 
+import {
+    getVoicePreviewUrl,
+} from '@/lib/voice-preview';
+
 interface VoiceSelectorProps {
     editor: SettingsEditor;
     onboarding?: boolean;
@@ -42,6 +46,10 @@ export function VoiceSelector({
         (voice) => voice.id === selected,
     );
 
+    const previewUrl = getVoicePreviewUrl(
+        currentVoice?.previewUrl,
+    );
+
     async function saveVoice() {
         if (!selected) {
             return;
@@ -62,7 +70,15 @@ export function VoiceSelector({
     }
 
     return (
-        <section className="settings-panel">
+        <section
+            className="settings-panel"
+            data-unsaved={
+                Boolean(
+                    selected &&
+                    selected !== settings.selectedVoiceId,
+                ) || undefined
+            }
+        >
             <div className="flex items-center gap-3">
                 <span className="settings-icon">
                     <AudioLines aria-hidden="true" />
@@ -163,18 +179,17 @@ export function VoiceSelector({
                                 )}
                             </select>
 
-                            {currentVoice?.previewUrl?.startsWith(
-                                'https://',
-                            ) && (
-                                    <audio
-                                        key={currentVoice.id}
-                                        controls
-                                        preload="none"
-                                        className="w-full"
-                                        aria-label={`معاينة صوت ${currentVoice.name}`}
-                                        src={currentVoice.previewUrl}
-                                    />
-                                )}
+                            {currentVoice && previewUrl && (
+                                <audio
+                                    key={currentVoice.id}
+                                    controls
+                                    preload="none"
+                                    className="w-full"
+                                    aria-label={`معاينة صوت ${currentVoice.name}`}
+                                    title={`معاينة صوت ${currentVoice.name}`}
+                                    src={previewUrl}
+                                />
+                            )}
                         </>
                     )}
                 </>

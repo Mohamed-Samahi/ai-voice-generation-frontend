@@ -3,6 +3,10 @@ import {
     type NextRequest,
 } from 'next/server';
 
+import {
+    VOICE_PREVIEW_SOURCE,
+} from '@/lib/voice-preview';
+
 export function proxy(request: NextRequest) {
     const nonce = Buffer.from(
         crypto.randomUUID(),
@@ -31,7 +35,7 @@ export function proxy(request: NextRequest) {
 
         "img-src 'self' data: blob: https://lh3.googleusercontent.com",
 
-        "media-src 'self' blob:",
+        `media-src 'self' blob: ${VOICE_PREVIEW_SOURCE}`,
 
         [
             "connect-src 'self'",
