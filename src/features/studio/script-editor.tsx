@@ -76,7 +76,7 @@ export function ScriptEditor({
                     </h2>
 
                     <p className="text-muted-foreground mt-1 text-sm leading-7">
-                        افصل الحديث عن الشرح لحفظ تشكيل المتن كما كتبته.
+                        افصل الحديث عن الشرح لحفظ تشكيل الحديث كما كتبته.
                     </p>
                 </div>
 
@@ -120,7 +120,7 @@ export function ScriptEditor({
                 </label>
                 <p id="hadeeth-hint" className="text-muted-foreground text-sm leading-7">
                     ألصق الحديث بتشكيله الأصلي. لا حاجة لعلامات الاقتباس.
-                    راجع المتن بعد استبعاد السند والترجمة وقبل التوليد.
+                    يُقرأ السند والمتن معًا. راجع الحديث بعد استبعاد الترجمة والتخريج.
                 </p>
                 <textarea
                     id="narration-hadeeth"

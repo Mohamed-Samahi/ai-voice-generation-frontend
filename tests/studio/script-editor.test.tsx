@@ -7,7 +7,7 @@ import { GenerationPreviewDialog } from '@/features/studio/generation-preview';
 import { narrationInputSchema, type GenerationInput } from '@/features/studio/studio.schema';
 import { settingsFixture } from '../fixtures/settings';
 
-const parts = { title: 'الأمانة', hadeeth: 'مَنِ اسْتَعْمَلْنَاهُ', text: 'الشرح' };
+const parts = { title: 'الأمانة', hadeeth: 'عَنْ عَدِيِّ بْنِ عَمِيرَةَ الْكِنْدِيِّ رَضِيَ اللَّهُ عَنْهُ، قَالَ: سَمِعْتُ رَسُولَ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ يَقُولُ: «مَنِ اسْتَعْمَلْنَاهُ».', text: 'الشرح' };
 
 describe('Structured narration', () => {
     it('validates the combined length and requires a Hadeeth', () => {
@@ -41,7 +41,7 @@ describe('Structured narration', () => {
         expect(submit).toHaveBeenCalledWith(expect.objectContaining(parts));
     });
 
-    it('requires review of the server-selected matn before generation', () => {
+    it('requires review of the complete Hadeeth before generation', () => {
         const confirm = vi.fn();
         render(
             <GenerationPreviewDialog
@@ -64,7 +64,7 @@ describe('Structured narration', () => {
         expect(screen.getByText(parts.hadeeth)).toBeVisible();
         const button = screen.getByRole('button', { name: 'بدء التوليد' });
         expect(button).toBeDisabled();
-        fireEvent.click(screen.getByRole('checkbox', { name: /راجعت المتن/ }));
+        fireEvent.click(screen.getByRole('checkbox', { name: /راجعت الحديث/ }));
         fireEvent.click(button);
         expect(confirm).toHaveBeenCalledOnce();
     });

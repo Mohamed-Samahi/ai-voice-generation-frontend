@@ -80,7 +80,7 @@ export function GenerationPreviewDialog({
 
                 <section className="min-w-0 space-y-3 text-start [overflow-wrap:anywhere]">
                     {title && <p className="heading-card">{title}</p>}
-                    <h3 className="font-semibold">متن الحديث الذي سيُقرأ</h3>
+                    <h3 className="font-semibold">الحديث الذي سيُقرأ</h3>
                     <p dir="rtl" lang="ar" className="bg-primary-50 text-primary-950 rounded-2xl p-4 text-lg leading-10 whitespace-pre-wrap">
                         {hadeeth}
                     </p>
@@ -95,13 +95,13 @@ export function GenerationPreviewDialog({
                     <label htmlFor="confirm-matn" className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-7">
                         <Checkbox
                             id="confirm-matn"
-                            title="تأكيد مراجعة متن الحديث"
+                            title="تأكيد مراجعة الحديث"
                             checked={reviewed}
                             disabled={pending}
                             onCheckedChange={checked => setReviewed(checked === true)}
                             className="mt-1 size-5 shrink-0"
                         />
-                        راجعت المتن وتشكيله وتأكدت من خلوّه من السند والترجمة
+                        راجعت الحديث وتشكيله، بما فيه السند إن وُجد، وتأكدت من خلوّه من الترجمة والتخريج
                     </label>
                 </section>
 
@@ -149,7 +149,7 @@ export function GenerationPreviewDialog({
 
                         <dd>
                             {preview.dictionary.enabled
-                                ? 'مفعّل خارج المتن'
+                                ? 'مفعّل خارج الحديث'
                                 : 'بدون قاموس'}
                         </dd>
                     </div>

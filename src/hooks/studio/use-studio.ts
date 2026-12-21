@@ -802,6 +802,7 @@ export function useStudio(userId: string) {
 
             signal.throwIfAborted();
 
+            if (prepared.preparationNotice) toast.info(prepared.preparationNotice);
             setScript(prepared);
 
             await generateAudio(signal);
@@ -869,6 +870,7 @@ export function useStudio(userId: string) {
             }
 
             if ('sentences' in result) {
+                if (result.preparationNotice) toast.info(result.preparationNotice);
                 setScript(result);
 
                 await generateAudio(signal);

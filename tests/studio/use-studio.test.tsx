@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { toast } from 'sonner';
 
 import {
     act,
@@ -201,11 +202,14 @@ describe('Generation workflow', () => {
     it('starts exactly one generation after double confirmation', async () => {
         const { result, client } = setup();
 
+        const info = vi.spyOn(toast, 'info').mockReturnValue('notice');
+        const notice = 'استُخدم النص الذي راجعته بتشكيله الأصلي.';
         const prepare = vi
             .spyOn(StudioApi.prototype, 'prepare')
             .mockResolvedValue({
                 sessionId: 'session-1',
                 status: 'prepared',
+                preparationNotice: notice,
 
                 sentences: [
                     {
@@ -256,6 +260,7 @@ describe('Generation workflow', () => {
         });
 
         expect(prepare).toHaveBeenCalledTimes(1);
+        expect(info).toHaveBeenCalledExactlyOnceWith(notice);
 
         expect(generate).toHaveBeenCalledTimes(1);
 

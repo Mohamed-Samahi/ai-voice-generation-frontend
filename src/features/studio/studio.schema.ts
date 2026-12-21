@@ -243,6 +243,7 @@ export const scriptSentenceSchema = z.object({
 });
 
 export const preparedScriptSchema = z.object({
+    preparationNotice: z.string().optional(),
     sessionId: z.string(),
     status: sessionStatusSchema,
     sentences: z.array(scriptSentenceSchema).min(1),

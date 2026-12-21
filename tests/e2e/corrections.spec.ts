@@ -582,7 +582,7 @@ test('corrects five words across two of eighteen sentences', async ({
             exact: true,
         }).click();
 
-        await page.getByRole('checkbox', { name: /راجعت المتن/ }).check();
+        await page.getByRole('checkbox', { name: /راجعت الحديث/ }).check();
 
         await page.getByRole('button', {
             name: 'بدء التوليد',
