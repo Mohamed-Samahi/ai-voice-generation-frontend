@@ -64,14 +64,16 @@ async function AccountBoundary({
         });
 
         if (session) {
+            const userId = session.user.id;
+
             await queryClient.fetchQuery({
-                queryKey: settingsKeys.current(
-                    session.user.id,
-                ),
+                queryKey: settingsKeys.current(userId),
 
                 queryFn: () =>
                     getSettings({
                         ...request,
+
+                        expectedUserId: userId,
 
                         signal: AbortSignal.timeout(10_000),
                     }),

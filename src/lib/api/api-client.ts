@@ -12,6 +12,8 @@ interface ApiRequestOptions {
 
     sessionToken?: string;
     headers?: HeadersInit;
+
+    expectedUserId?: string;
 }
 
 export async function apiRequest(
@@ -29,6 +31,17 @@ export async function apiRequest(
     } = options;
 
     const headers = new Headers(customHeaders);
+
+    if (options.expectedUserId !== undefined) {
+        if (!options.expectedUserId.trim()) {
+            throw new Error('Missing expected account identifier');
+        }
+
+        headers.set(
+            'X-Expected-User',
+            encodeURIComponent(options.expectedUserId),
+        );
+    }
 
     if (body !== undefined) {
         headers.set('Content-Type', 'application/json');

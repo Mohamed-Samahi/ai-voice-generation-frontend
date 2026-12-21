@@ -21,7 +21,7 @@ export function useVoices(
             settings.verification.elevenLabsVoicesReadAt,
         ),
 
-        queryFn: ({ signal }) => getVoices(signal),
+        queryFn: ({ signal }) => getVoices(userId, signal),
 
         enabled: false,
 
@@ -41,7 +41,7 @@ export function useDictionaries(
             settings.verification.elevenLabsVoicesReadAt,
         ),
 
-        queryFn: ({ signal }) => getDictionaries(signal),
+        queryFn: ({ signal }) => getDictionaries(userId, signal),
 
         enabled: false,
 
@@ -66,7 +66,7 @@ export function useDictionaryEntries(
         ),
 
         queryFn: ({ signal }) =>
-            getDictionaryEntries(word, signal),
+            getDictionaryEntries(userId, word, signal),
 
         enabled: enabled && Boolean(settings.dictionaryId),
 

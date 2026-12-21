@@ -16,13 +16,13 @@ import {
     getErrorMessage,
 } from '@/lib/api/api-error';
 
-export function useLogout() {
+export function useLogout(userId: string) {
     const queryClient = useQueryClient();
 
     return useMutation({
         mutationKey: ['auth', 'logout'],
 
-        mutationFn: logout,
+        mutationFn: () => logout(userId),
 
         retry: false,
 

@@ -35,7 +35,7 @@ describe('Audio resources', () => {
             voices: [],
         });
 
-        const result = await getVoices();
+        const result = await getVoices('user-1');
 
         expect(result.voices).toEqual([]);
     });
@@ -51,7 +51,7 @@ describe('Audio resources', () => {
             403,
         );
 
-        await expect(getDictionaries()).rejects.toThrow(
+        await expect(getDictionaries('user-1')).rejects.toThrow(
             message,
         );
     });
@@ -71,7 +71,7 @@ describe('Audio resources', () => {
             201,
         );
 
-        await createDictionary(3);
+        await createDictionary('user-1', 3);
 
         expect(fetchMock).toHaveBeenCalledWith(
             '/api/v1/audio/dictionaries',
@@ -99,7 +99,7 @@ describe('Audio resources', () => {
             },
         });
 
-        await recoverDictionary(5);
+        await recoverDictionary('user-1', 5);
 
         expect(fetchMock).toHaveBeenCalledWith(
             '/api/v1/audio/dictionaries/recover',
@@ -122,7 +122,7 @@ describe('Audio resources', () => {
 
         const word = 'عَلَمٌ';
 
-        await getDictionaryEntries(word);
+        await getDictionaryEntries('user-1', word);
 
         const url = new URL(
             fetchMock.mock.calls[0][0],

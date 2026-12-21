@@ -57,9 +57,13 @@ export async function loginWithGoogle(
     return authSessionSchema.parse(data);
 }
 
-export async function logout(): Promise<void> {
+export async function logout(
+    userId: string,
+): Promise<void> {
     await apiRequest('/auth/logout', {
         method: 'POST',
+
+        expectedUserId: userId,
 
         signal: AbortSignal.timeout(10_000),
     });

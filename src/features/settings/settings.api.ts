@@ -21,13 +21,14 @@ export const settingsKeys = {
 };
 
 interface GetSettingsOptions {
+    expectedUserId: string;
     origin?: string;
     cookie?: string;
     signal?: AbortSignal;
 }
 
 export async function getSettings(
-    options: GetSettingsOptions = {},
+    options: GetSettingsOptions,
 ): Promise<Settings> {
     const data = await apiJson('/settings', options);
 
@@ -35,13 +36,18 @@ export async function getSettings(
 }
 
 export async function updateSettings(
+    userId: string,
     input: UpdateSettings,
 ): Promise<Settings> {
     const body = updateSettingsSchema.parse(input);
 
     const data = await apiJson('/settings', {
         method: 'PATCH',
+
+        expectedUserId: userId,
+
         body,
+
         signal: AbortSignal.timeout(30_000),
     });
 
@@ -56,9 +62,7 @@ export async function deleteAccount(
         {
             method: 'DELETE',
 
-            headers: {
-                'X-Expected-User': encodeURIComponent(userId),
-            },
+            expectedUserId: userId,
 
             body: {
                 confirmation: 'DELETE',
@@ -69,6 +73,8 @@ export async function deleteAccount(
     );
 
     if (response.status !== 204) {
-        throw new Error('Unexpected account deletion response');
+        throw new Error(
+            'Unexpected account deletion response',
+        );
     }
 }

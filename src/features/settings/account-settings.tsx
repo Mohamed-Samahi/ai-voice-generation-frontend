@@ -44,9 +44,7 @@ export function AccountSettings({
         <div className="section-content">
             {editor.refreshRequired && (
                 <div role="alert" className="settings-panel">
-                    <p>
-                        تعذّر تحديث حالة الحساب.
-                    </p>
+                    <p>{editor.refreshError}</p>
 
                     <Button
                         className="min-h-11"

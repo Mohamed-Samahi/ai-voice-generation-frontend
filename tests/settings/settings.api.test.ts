@@ -37,7 +37,7 @@ describe('Personal settings', () => {
 
         vi.stubGlobal('fetch', fetchMock);
 
-        await updateSettings({
+        await updateSettings('user-1', {
             elevenLabsApiKey: null,
         });
 
@@ -69,7 +69,7 @@ describe('Personal settings', () => {
         );
 
         await expect(
-            updateSettings({
+            updateSettings('user-1', {
                 geminiApiKey: 'invalid-replacement-key',
             }),
         ).rejects.toThrow(message);
@@ -88,7 +88,7 @@ describe('Personal settings', () => {
         };
 
         await expect(
-            updateSettings(input),
+            updateSettings('user-1', input),
         ).rejects.toThrow();
 
         expect(fetchMock).not.toHaveBeenCalled();

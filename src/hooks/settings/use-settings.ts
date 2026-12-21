@@ -18,7 +18,10 @@ export function useSettings() {
         queryKey: settingsKeys.current(userId ?? ''),
 
         queryFn: ({ signal }) =>
-            getSettings({ signal }),
+            getSettings({
+                expectedUserId: userId ?? '',
+                signal,
+            }),
 
         enabled: Boolean(userId),
 

@@ -297,4 +297,45 @@ describe('Settings editor', () => {
 
         client.clear();
     });
+
+    it('preserves the backend refresh error message', async () => {
+        const message =
+            'تعذّر تحميل إعدادات الحساب حاليًا.';
+
+        const fetchMock = vi.fn().mockResolvedValue(
+            Response.json(
+                {
+                    code: 'SETTINGS_UNAVAILABLE',
+                    message,
+                },
+                {
+                    status: 503,
+                },
+            ),
+        );
+
+        vi.stubGlobal('fetch', fetchMock);
+
+        const { result, client, userId } = setup();
+
+        await act(async () => {
+            await result.current.refresh();
+        });
+
+        expect(
+            result.current.refreshRequired,
+        ).toBe(true);
+
+        expect(
+            result.current.refreshError,
+        ).toBe(message);
+
+        const [, options] = fetchMock.mock.calls[0];
+
+        expect(
+            options.headers.get('X-Expected-User'),
+        ).toBe(encodeURIComponent(userId));
+
+        client.clear();
+    });
 });

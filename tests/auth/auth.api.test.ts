@@ -110,7 +110,7 @@ describe('Authentication API', () => {
 
         vi.stubGlobal('fetch', fetchMock);
 
-        await logout();
+        await logout('user-1');
 
         expect(fetchMock).toHaveBeenCalledWith(
             '/api/v1/auth/logout',

@@ -45,8 +45,12 @@ export const audioKeys = {
         ] as const,
 };
 
-export async function getVoices(signal?: AbortSignal) {
+export async function getVoices(
+    userId: string,
+    signal?: AbortSignal,
+) {
     const data = await apiJson('/audio/voices', {
+        expectedUserId: userId,
         signal,
     });
 
@@ -54,9 +58,11 @@ export async function getVoices(signal?: AbortSignal) {
 }
 
 export async function getDictionaries(
+    userId: string,
     signal?: AbortSignal,
 ) {
     const data = await apiJson('/audio/dictionaries', {
+        expectedUserId: userId,
         signal,
     });
 
@@ -64,6 +70,7 @@ export async function getDictionaries(
 }
 
 export async function getDictionaryEntries(
+    userId: string,
     word?: string,
     signal?: AbortSignal,
 ) {
@@ -74,17 +81,23 @@ export async function getDictionaryEntries(
 
     const data = await apiJson(
         `/audio/dictionaries/current/entries${query}`,
-        { signal },
+        {
+            expectedUserId: userId,
+            signal,
+        },
     );
 
     return dictionaryEntriesSchema.parse(data);
 }
 
 export async function createDictionary(
+    userId: string,
     settingsRevision: number,
 ) {
     const data = await apiJson('/audio/dictionaries', {
         method: 'POST',
+
+        expectedUserId: userId,
 
         body: {
             confirmation: 'CREATE_DICTIONARY',
@@ -98,12 +111,15 @@ export async function createDictionary(
 }
 
 export async function recoverDictionary(
+    userId: string,
     settingsRevision: number,
 ) {
     const data = await apiJson(
         '/audio/dictionaries/recover',
         {
             method: 'POST',
+
+            expectedUserId: userId,
 
             body: {
                 settingsRevision,

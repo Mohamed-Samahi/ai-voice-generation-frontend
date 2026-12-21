@@ -30,7 +30,10 @@ import type {
     UpdateSettings,
 } from '@/features/settings/settings.schema';
 
-import { ApiError } from '@/lib/api/api-error';
+import {
+    ApiError,
+    getErrorMessage,
+} from '@/lib/api/api-error';
 
 type SettingsArea =
     | 'geminiApiKey'
@@ -59,8 +62,10 @@ export function useSettingsEditor(
         null,
     );
 
-    const [refreshRequired, setRefreshRequired] =
-        useState(false);
+    const [refreshError, setRefreshError] =
+        useState<string | null>(null);
+
+    const refreshRequired = refreshError !== null;
 
     const queryKey = settingsKeys.current(userId);
 
@@ -81,6 +86,8 @@ export function useSettingsEditor(
             });
 
             const latest = await getSettings({
+                expectedUserId: userId,
+
                 signal: AbortSignal.timeout(15_000),
             });
 
@@ -90,11 +97,13 @@ export function useSettingsEditor(
 
             queryClient.setQueryData(queryKey, latest);
 
-            setRefreshRequired(false);
+            setRefreshError(null);
 
             return latest;
-        } catch {
-            setRefreshRequired(true);
+        } catch (error) {
+            if (isCurrentOwner()) {
+                setRefreshError(getErrorMessage(error));
+            }
         }
     }
 
@@ -129,9 +138,11 @@ export function useSettingsEditor(
                     const result =
                         command === 'create-dictionary'
                             ? await createDictionary(
+                                userId,
                                 settings.settingsRevision,
                             )
                             : await recoverDictionary(
+                                userId,
                                 settings.settingsRevision,
                             );
 
@@ -170,7 +181,10 @@ export function useSettingsEditor(
             }
 
             try {
-                const saved = await updateSettings(command);
+                const saved = await updateSettings(
+                    userId,
+                    command,
+                );
 
                 if (!isCurrentOwner()) {
                     return;
@@ -246,6 +260,7 @@ export function useSettingsEditor(
         save,
         refresh,
         refreshRequired,
+        refreshError,
         errorFor,
         resetError: mutation.reset,
         isPending: mutation.isPending,
