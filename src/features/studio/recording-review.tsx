@@ -52,15 +52,17 @@ import {
 } from './generation-progress';
 
 interface RecordingReviewProps {
+    initialTitle?: string;
     studio: StudioController;
     onSettings: () => void;
 }
 
 export function RecordingReview({
+    initialTitle = '',
     studio,
     onSettings,
 }: RecordingReviewProps) {
-    const [title, setTitle] = useState('');
+    const [title, setTitle] = useState(initialTitle);
 
     const [activeSentence, setActiveSentence] =
         useState<string | null>(null);

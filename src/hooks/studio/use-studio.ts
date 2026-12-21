@@ -725,7 +725,7 @@ export function useStudio(userId: string) {
 
             if (!api.hasSession) {
                 const created = await api.create(
-                    input.text,
+                    input,
                     requestSignal,
                 );
 

@@ -13,6 +13,7 @@ import {
     retryResultSchema,
     sessionSchema,
     type GenerationInput,
+    type NarrationSections,
     type ProgressEvent,
     type WorkflowSession,
 } from './studio.schema';
@@ -142,7 +143,7 @@ export class StudioApi {
     }
 
     async create(
-        text: string,
+        { title, hadeeth, text }: NarrationSections,
         signal: AbortSignal,
     ): Promise<WorkflowSession> {
         const data = await apiJson('/sessions', {
@@ -150,7 +151,7 @@ export class StudioApi {
 
             expectedUserId: this.userId,
 
-            body: { text },
+            body: { title, hadeeth, text },
 
             signal,
         });

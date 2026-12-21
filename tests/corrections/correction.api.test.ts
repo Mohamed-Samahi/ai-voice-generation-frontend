@@ -63,7 +63,7 @@ async function setup() {
 
     const signal = new AbortController().signal;
 
-    await api.create('عَلَمٌ عِلْمٌ.', signal);
+    await api.create({ title: '', hadeeth: 'عَلَمٌ عِلْمٌ.', text: '' }, signal);
 
     return {
         api,

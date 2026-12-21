@@ -86,6 +86,8 @@ function initialInput(
     settings: Settings,
 ): GenerationInput {
     return {
+        title: '',
+        hadeeth: '',
         text: '',
 
         deliveryStyle: settings.deliveryStyle,
@@ -152,10 +154,12 @@ function StudioWorkspace({
         !generating &&
         !studio.uncertain;
 
+    const hasDraft = Boolean(input.title || input.hadeeth || input.text);
+
     const dirty =
         !studio.downloaded &&
         (
-            input.text.length > 0 ||
+            hasDraft ||
             Boolean(studio.session)
         );
 
@@ -182,6 +186,8 @@ function StudioWorkspace({
         studio.discard(() => {
             setInput((current) => ({
                 ...initialInput(settings),
+                title: current.title,
+                hadeeth: current.hadeeth,
                 text: current.text,
             }));
 
@@ -237,7 +243,7 @@ function StudioWorkspace({
                                             : 'راجع إعدادات حسابك لإكمال خطوات الإعداد.'}
                             </p>
 
-                            {input.text ? (
+                            {hasDraft ? (
                                 <Button
                                     className="min-h-12"
                                     onClick={() =>
@@ -284,6 +290,7 @@ function StudioWorkspace({
 
             {studio.preview && (
                 <GenerationPreviewDialog
+                    key={studio.preview.confirmationId}
                     preview={studio.preview}
                     pending={studio.isPending}
                     error={studio.error}
@@ -305,6 +312,7 @@ function StudioWorkspace({
             {reviewing && (
                 <RecordingReview
                     key={studio.session?.sessionId}
+                    initialTitle={input.title.length <= 120 ? input.title.trim() : ''}
                     studio={studio}
                     onSettings={() => setSettingsOpen(true)}
                 />

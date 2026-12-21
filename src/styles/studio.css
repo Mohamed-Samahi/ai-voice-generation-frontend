@@ -28,6 +28,15 @@
         scroll-margin-block: 7rem;
     }
 
+    .studio-title {
+        min-height: 3rem;
+        padding-block: 0.5rem;
+    }
+
+    .studio-matn {
+        min-height: clamp(10rem, 25dvh, 20rem);
+    }
+
     .studio-summary {
         @apply flex min-w-0 flex-wrap items-center;
         @apply justify-between gap-2;

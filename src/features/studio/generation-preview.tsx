@@ -1,10 +1,13 @@
 'use client';
 
+import { useState } from 'react';
+
 import {
     AudioLines,
     ShieldCheck,
 } from 'lucide-react';
 
+import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 
 import {
@@ -34,6 +37,8 @@ export function GenerationPreviewDialog({
     onConfirm,
     onDismiss,
 }: GenerationPreviewDialogProps) {
+    const [reviewed, setReviewed] = useState(false);
+    const { title, hadeeth, text } = preview.sections;
     const counts = [
         {
             label: 'الكلمات',
@@ -72,6 +77,33 @@ export function GenerationPreviewDialog({
                         راجع تفاصيل التسجيل قبل بدء التوليد.
                     </DialogDescription>
                 </DialogHeader>
+
+                <section className="min-w-0 space-y-3 text-start [overflow-wrap:anywhere]">
+                    {title && <p className="heading-card">{title}</p>}
+                    <h3 className="font-semibold">متن الحديث الذي سيُقرأ</h3>
+                    <p dir="rtl" lang="ar" className="bg-primary-50 text-primary-950 rounded-2xl p-4 text-lg leading-10 whitespace-pre-wrap">
+                        {hadeeth}
+                    </p>
+                    {text && (
+                        <details>
+                            <summary className="min-h-11 cursor-pointer font-medium">
+                                مراجعة النص والشرح
+                            </summary>
+                            <p className="leading-8 whitespace-pre-wrap">{text}</p>
+                        </details>
+                    )}
+                    <label htmlFor="confirm-matn" className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-7">
+                        <Checkbox
+                            id="confirm-matn"
+                            title="تأكيد مراجعة متن الحديث"
+                            checked={reviewed}
+                            disabled={pending}
+                            onCheckedChange={checked => setReviewed(checked === true)}
+                            className="mt-1 size-5 shrink-0"
+                        />
+                        راجعت المتن وتشكيله وتأكدت من خلوّه من السند والترجمة
+                    </label>
+                </section>
 
                 <div className="grid grid-cols-3 gap-2">
                     {counts.map((item) => (
@@ -117,7 +149,7 @@ export function GenerationPreviewDialog({
 
                         <dd>
                             {preview.dictionary.enabled
-                                ? 'مفعّل'
+                                ? 'مفعّل خارج المتن'
                                 : 'بدون قاموس'}
                         </dd>
                     </div>
@@ -189,7 +221,7 @@ export function GenerationPreviewDialog({
                 <div className="flex flex-col gap-3">
                     <Button
                         className="min-h-13 w-full text-base"
-                        disabled={pending}
+                        disabled={pending || !reviewed}
                         title="تأكيد التوليد واستخدام رصيد الحساب"
                         onClick={onConfirm}
                     >
@@ -204,7 +236,7 @@ export function GenerationPreviewDialog({
                         disabled={pending}
                         onClick={onDismiss}
                     >
-                        {preview.actions.cancel}
+                        {preview.actions.cancel} والعودة للتعديل
                     </Button>
                 </div>
             </DialogContent>

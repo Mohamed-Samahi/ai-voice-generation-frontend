@@ -288,6 +288,7 @@ test('corrects five words across two of eighteen sentences', async ({
                 if (path === '/preview') {
                     await route.fulfill({
                         json: {
+                            sections: { title: '', hadeeth: script, text: '' },
                             confirmationId: generationId,
 
                             title: 'تأكيد توليد التسجيل الصوتي',
@@ -574,12 +575,14 @@ test('corrects five words across two of eighteen sentences', async ({
 
         await page.goto('/studio');
 
-        await page.locator('#narration-text').fill(script);
+        await page.locator('#narration-hadeeth').fill(script);
 
         await page.getByRole('button', {
             name: 'مراجعة التسجيل',
             exact: true,
         }).click();
+
+        await page.getByRole('checkbox', { name: /راجعت المتن/ }).check();
 
         await page.getByRole('button', {
             name: 'بدء التوليد',

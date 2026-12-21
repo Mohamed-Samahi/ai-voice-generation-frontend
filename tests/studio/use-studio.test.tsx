@@ -37,12 +37,15 @@ import type {
 } from '@/features/studio/studio.schema';
 
 const input: GenerationInput = {
-    text: 'السَّلَامُ عَلَيْكُمْ.',
+    title: '',
+    hadeeth: 'السَّلَامُ عَلَيْكُمْ.',
+    text: '',
     deliveryStyle: 'auto',
     requiredTagIds: [],
 };
 
 const preview: GenerationPreview = {
+    sections: input,
     confirmationId:
         '5a3977fb-3df7-4f39-92bd-176060e1f156',
 
@@ -208,7 +211,7 @@ describe('Generation workflow', () => {
                     {
                         id: 's0',
                         index: 0,
-                        originalText: input.text,
+                        originalText: input.hadeeth,
                         words: [],
                     },
                 ],

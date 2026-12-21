@@ -55,7 +55,7 @@ async function setup() {
 
     const signal = new AbortController().signal;
 
-    const result = await api.create('نص عربي', signal);
+    const result = await api.create({ title: '', hadeeth: 'نص عربي', text: '' }, signal);
 
     return {
         api,
@@ -66,6 +66,31 @@ async function setup() {
 }
 
 describe('Studio API', () => {
+    it('sends only narration fields to session creation, and options to preview', async () => {
+        const { api, signal, fetchMock } = await setup();
+        const parts = { title: 'الأمانة', hadeeth: 'مَنِ اسْتَعْمَلْنَاهُ', text: 'الشرح' };
+        const input = { ...parts, deliveryStyle: 'auto' as const, requiredTagIds: [] };
+        fetchMock.mockResolvedValueOnce(Response.json(session));
+        await api.create(input, signal);
+        expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual(parts);
+
+        fetchMock.mockResolvedValueOnce(Response.json({
+            confirmationId,
+            title: 'تأكيد',
+            sections: parts,
+            counts: { words: 4, characters: 32, sentences: 3 },
+            voice: { id: 'voice', name: null, settings: { stability: 0.5, similarity_boost: 0.8 } },
+            deliveryStyle: { id: 'auto', label: 'تلقائي' },
+            requiredTags: [],
+            dictionary: { enabled: false, id: null },
+            usageNotice: 'استخدام',
+            actions: { confirm: 'تأكيد', cancel: 'إلغاء' },
+        }));
+        const preview = await api.preview(input, signal);
+        expect(preview.sections).toEqual(parts);
+        expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual(input);
+    });
+
     it('keeps the workflow token out of the public model', async () => {
         const { result } = await setup();
 

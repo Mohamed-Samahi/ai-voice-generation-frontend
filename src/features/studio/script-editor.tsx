@@ -1,5 +1,7 @@
 'use client';
 
+import { useMemo } from 'react';
+
 import {
     AudioLines,
     ChevronDown,
@@ -15,7 +17,8 @@ import {
 } from '@/features/settings/settings.schema';
 
 import {
-    scriptInputSchema,
+    narrationInputSchema,
+    scriptLength,
     type GenerationInput,
 } from './studio.schema';
 
@@ -43,12 +46,12 @@ export function ScriptEditor({
         ...settings.personalTags,
     ];
 
-    const validation = scriptInputSchema(limit).safeParse(
-        input.text,
+    const schema = useMemo(() => narrationInputSchema(limit), [limit]);
+    const validation = schema.safeParse(input);
+    const length = scriptLength(input);
+    const issue = validation.error?.issues.find(({ path }) =>
+        path[0] !== 'hadeeth' || input.hadeeth.length > 0,
     );
-
-    const invalid =
-        input.text.length > 0 && !validation.success;
 
     function toggleTag(id: string) {
         const selected = input.requiredTagIds.includes(id);
@@ -73,7 +76,7 @@ export function ScriptEditor({
                     </h2>
 
                     <p className="text-muted-foreground mt-1 text-sm leading-7">
-                        ألصق النص العربي كما تريد تسجيله.
+                        افصل الحديث عن الشرح لحفظ تشكيل المتن كما كتبته.
                     </p>
                 </div>
 
@@ -90,14 +93,57 @@ export function ScriptEditor({
                 </Button>
             </div>
 
-            <div className="space-y-3">
-                <label
-                    htmlFor="narration-text"
-                    className="sr-only"
-                >
-                    النص العربي المراد تسجيله
+            <div className="space-y-2">
+                <label className="font-semibold" htmlFor="narration-title">
+                    العنوان <span className="text-muted-foreground text-sm">(اختياري)</span>
                 </label>
+                <input
+                    id="narration-title"
+                    className="studio-editor studio-title"
+                    dir="rtl"
+                    lang="ar"
+                    title="عنوان يُقرأ قبل الحديث"
+                    placeholder="اكتب عنوان التسجيل"
+                    autoComplete="off"
+                    spellCheck={false}
+                    disabled={pending}
+                    value={input.title}
+                    aria-invalid={issue?.path[0] === 'title'}
+                    aria-describedby="script-counter script-validation"
+                    onChange={event => onChange({ ...input, title: event.target.value })}
+                />
+            </div>
 
+            <div className="space-y-2">
+                <label className="font-semibold" htmlFor="narration-hadeeth">
+                    الحديث الأصلي
+                </label>
+                <p id="hadeeth-hint" className="text-muted-foreground text-sm leading-7">
+                    ألصق الحديث بتشكيله الأصلي. لا حاجة لعلامات الاقتباس.
+                    راجع المتن بعد استبعاد السند والترجمة وقبل التوليد.
+                </p>
+                <textarea
+                    id="narration-hadeeth"
+                    className="studio-editor studio-matn"
+                    dir="rtl"
+                    lang="ar"
+                    required
+                    title="الحديث كما ورد دون تغيير التشكيل"
+                    placeholder="ألصق الحديث هنا..."
+                    autoComplete="off"
+                    spellCheck={false}
+                    disabled={pending}
+                    value={input.hadeeth}
+                    aria-invalid={issue?.path[0] === 'hadeeth'}
+                    aria-describedby="hadeeth-hint script-counter script-validation"
+                    onChange={event => onChange({ ...input, hadeeth: event.target.value })}
+                />
+            </div>
+
+            <div className="space-y-2">
+                <label className="font-semibold" htmlFor="narration-text">
+                    النص والشرح <span className="text-muted-foreground text-sm">(اختياري)</span>
+                </label>
                 <textarea
                     id="narration-text"
                     dir="rtl"
@@ -106,42 +152,24 @@ export function ScriptEditor({
                     disabled={pending}
                     autoComplete="off"
                     spellCheck={false}
-                    aria-invalid={invalid}
+                    title="النص الذي يُقرأ بعد الحديث"
+                    aria-invalid={issue?.path[0] === 'text'}
                     aria-describedby="script-counter script-validation"
-                    placeholder="اكتب النص أو ألصقه هنا..."
+                    placeholder="أضف الشرح أو الخاطرة هنا..."
                     className="studio-editor"
-                    onChange={(event) =>
-                        onChange({
-                            ...input,
-                            text: event.target.value,
-                        })
-                    }
+                    onChange={event => onChange({ ...input, text: event.target.value })}
                 />
-
                 <div className="flex flex-wrap justify-between gap-3 text-sm">
-                    <p
-                        id="script-counter"
-                        dir="ltr"
-                        className={
-                            input.text.length > limit
-                                ? 'text-destructive'
-                                : 'text-muted-foreground'
-                        }
-                    >
-                        {input.text.length.toLocaleString(
-                            'ar-EG',
-                        )}{' '}
-                        / {limit.toLocaleString('ar-EG')}
+                    <p id="script-counter" className={length > limit ? 'text-destructive' : 'text-muted-foreground'}>
+                        مجموع الأحرف{' '}
+                        <bdi dir="ltr">
+                            {length.toLocaleString('ar-EG')} / {limit.toLocaleString('ar-EG')}
+                        </bdi>
                     </p>
-
-                    <p
-                        id="script-validation"
-                        className="settings-error"
-                    >
-                        {invalid
-                            ? validation.error?.issues[0]
-                                ?.message
-                            : null}
+                    <p id="script-validation" className="settings-error" aria-live="polite">
+                        {length > limit
+                            ? 'تجاوز مجموع الحقول الحد المسموح به للتسجيل.'
+                            : issue?.message}
                     </p>
                 </div>
             </div>

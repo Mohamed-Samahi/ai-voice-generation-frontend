@@ -143,8 +143,37 @@ export const scriptInputSchema = (limit: number) =>
             'يجب أن يحتوي النص على كلمات عربية.',
         );
 
-export const generationInputSchema = z.object({
+const sectionSchema = z.object({
+    title: z.string(),
+    hadeeth: z.string().min(1),
     text: z.string(),
+});
+
+export type NarrationSections = z.infer<typeof sectionSchema>;
+
+export function scriptLength({ title, hadeeth, text }: NarrationSections) {
+    return [title, hadeeth, text].filter(Boolean).join('\n').length;
+}
+
+export function narrationInputSchema(limit: number) {
+    const arabic = scriptInputSchema(limit).refine(
+        value => /\p{L}/u.test(value),
+        'أدخل كلمات عربية.',
+    );
+    const optional = z.string().refine(
+        value => !value || arabic.safeParse(value).success,
+        'أدخل نصًا عربيًا أو اترك الحقل فارغًا.',
+    );
+    return z.object({
+        title: optional,
+        hadeeth: arabic,
+        text: optional,
+    }).refine(parts => scriptLength(parts) <= limit, {
+        message: 'تجاوز مجموع الحقول الحد المسموح به للتسجيل.',
+    });
+}
+
+export const generationInputSchema = sectionSchema.extend({
 
     deliveryStyle: deliveryStyleSchema,
 
@@ -157,6 +186,7 @@ const narrationTagSchema = z.object({
 });
 
 export const generationPreviewSchema = z.object({
+    sections: sectionSchema,
     confirmationId: z.uuid(),
 
     title: z.string(),
