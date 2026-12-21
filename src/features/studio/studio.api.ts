@@ -111,6 +111,12 @@ export async function readProgressStream(
 export class StudioApi {
     #token: string | null = null;
 
+    private readonly userId: string;
+
+    constructor(userId: string) {
+        this.userId = userId;
+    }
+
     get hasSession() {
         return this.#token !== null;
     }
@@ -123,6 +129,14 @@ export class StudioApi {
         return this.#token;
     }
 
+    private get sessionOptions() {
+        return {
+            sessionToken: this.token,
+
+            expectedUserId: this.userId,
+        };
+    }
+
     clear() {
         this.#token = null;
     }
@@ -133,7 +147,11 @@ export class StudioApi {
     ): Promise<WorkflowSession> {
         const data = await apiJson('/sessions', {
             method: 'POST',
+
+            expectedUserId: this.userId,
+
             body: { text },
+
             signal,
         });
 
@@ -146,9 +164,16 @@ export class StudioApi {
         return sessionSchema.parse(result);
     }
 
-    async current(signal: AbortSignal) {
-        const data = await apiJson(CURRENT, {
-            sessionToken: this.token,
+    async current(
+        signal: AbortSignal,
+        includeHistory = false,
+    ) {
+        const endpoint = includeHistory
+            ? `${CURRENT}?history=1`
+            : CURRENT;
+
+        const data = await apiJson(endpoint, {
+            ...this.sessionOptions,
             signal,
         });
 
@@ -158,7 +183,7 @@ export class StudioApi {
     async discard(signal: AbortSignal) {
         await apiRequest(CURRENT, {
             method: 'DELETE',
-            sessionToken: this.token,
+            ...this.sessionOptions,
             signal,
         });
 
@@ -172,7 +197,7 @@ export class StudioApi {
         const data = await apiJson(`${CURRENT}/preview`, {
             method: 'POST',
 
-            sessionToken: this.token,
+            ...this.sessionOptions,
 
             body: input,
 
@@ -189,7 +214,7 @@ export class StudioApi {
         await apiRequest(`${CURRENT}/preview`, {
             method: 'DELETE',
 
-            sessionToken: this.token,
+            ...this.sessionOptions,
 
             body: { confirmationId },
 
@@ -204,7 +229,7 @@ export class StudioApi {
         const data = await apiJson(`${CURRENT}/script`, {
             method: 'POST',
 
-            sessionToken: this.token,
+            ...this.sessionOptions,
 
             body: { confirmationId },
 
@@ -218,7 +243,7 @@ export class StudioApi {
         const data = await apiJson(`${CURRENT}/audio`, {
             method: 'POST',
 
-            sessionToken: this.token,
+            ...this.sessionOptions,
 
             body: {},
 
@@ -236,7 +261,7 @@ export class StudioApi {
         const data = await apiJson(`${CURRENT}/retry`, {
             method: 'POST',
 
-            sessionToken: this.token,
+            ...this.sessionOptions,
 
             body: {
                 failureId,
@@ -256,7 +281,7 @@ export class StudioApi {
         const response = await apiRequest(
             `${CURRENT}/events`,
             {
-                sessionToken: this.token,
+                ...this.sessionOptions,
 
                 headers: {
                     Accept: 'text/event-stream',
@@ -279,7 +304,7 @@ export class StudioApi {
             : `${CURRENT}/audio`;
 
         return apiRequest(path, {
-            sessionToken: this.token,
+            ...this.sessionOptions,
 
             signal,
 
@@ -302,7 +327,7 @@ export class StudioApi {
             {
                 method: 'POST',
 
-                sessionToken: this.token,
+                ...this.sessionOptions,
 
                 body: {
                     wordIds: selection,
@@ -324,7 +349,7 @@ export class StudioApi {
             {
                 method: 'DELETE',
 
-                sessionToken: this.token,
+                ...this.sessionOptions,
 
                 body: {
                     confirmationId,
@@ -348,7 +373,7 @@ export class StudioApi {
             {
                 method: 'POST',
 
-                sessionToken: this.token,
+                ...this.sessionOptions,
 
                 body,
 
@@ -372,7 +397,7 @@ export class StudioApi {
             {
                 method: 'POST',
 
-                sessionToken: this.token,
+                ...this.sessionOptions,
 
                 body,
 
@@ -391,7 +416,7 @@ export class StudioApi {
         const data = await apiJson(`${CURRENT}/approve`, {
             method: 'POST',
 
-            sessionToken: this.token,
+            ...this.sessionOptions,
 
             body: {
                 audioRevision,
@@ -411,7 +436,7 @@ export class StudioApi {
         const response = await apiRequest(
             `${CURRENT}/download`,
             {
-                sessionToken: this.token,
+                ...this.sessionOptions,
                 signal,
             },
         );

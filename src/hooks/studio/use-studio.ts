@@ -63,6 +63,7 @@ type Operation =
     | 'refresh'
     | 'restore'
     | 'approve'
+    | 'history'
     | 'download'
     | 'discard'
     | 'correction-preview'
@@ -91,7 +92,9 @@ function isMissingSession(error: unknown) {
 }
 
 export function useStudio(userId: string) {
-    const [api] = useState(() => new StudioApi());
+    const [api] = useState(
+        () => new StudioApi(userId),
+    );
 
     const queryClient = useQueryClient();
 
@@ -1189,6 +1192,67 @@ export function useStudio(userId: string) {
         });
     }
 
+    function checkHistory() {
+        if (
+            !session ||
+            session.status !== 'approved' ||
+            uncertain
+        ) {
+            return;
+        }
+
+        const sessionId = session.sessionId;
+
+        const revision = session.audioRevision;
+
+        run('history', async (signal) => {
+            const latest = await api.current(
+                AbortSignal.any([
+                    signal,
+                    AbortSignal.timeout(15_000),
+                ]),
+                true,
+            );
+
+            signal.throwIfAborted();
+
+            if (
+                latest.sessionId !== sessionId ||
+                latest.audioRevision !== revision ||
+                latest.status !== 'approved' ||
+                !latest.hasFinalAudio
+            ) {
+                setUncertain(true);
+                return;
+            }
+
+            setSession(latest);
+
+            if (!latest.history) {
+                return;
+            }
+
+            setApproval({
+                sessionId: latest.sessionId,
+
+                status: 'approved',
+
+                audioRevision: latest.audioRevision,
+
+                history: latest.history,
+            });
+
+            if (
+                latest.history.status === 'saved' ||
+                latest.history.status === 'removed'
+            ) {
+                void queryClient.invalidateQueries({
+                    queryKey: recordingKeys.owner(userId),
+                });
+            }
+        });
+    }
+
     function approve(title?: string) {
         if (
             !session ||
@@ -1233,6 +1297,17 @@ export function useStudio(userId: string) {
 
                 return;
             }
+
+            if (
+                latest.status === 'approved' &&
+                !approval
+            ) {
+                setApproval(null);
+
+                return;
+            }
+
+            setApproval(null);
 
             const result = await api.approve(
                 revision,
@@ -1373,6 +1448,7 @@ export function useStudio(userId: string) {
         restoreScript,
         continueAudio,
         approve,
+        checkHistory,
         download,
         discard,
 

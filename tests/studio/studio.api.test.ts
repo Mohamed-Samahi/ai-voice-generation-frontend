@@ -51,7 +51,7 @@ async function setup() {
 
     vi.stubGlobal('fetch', fetchMock);
 
-    const api = new StudioApi();
+    const api = new StudioApi('user-1');
 
     const signal = new AbortController().signal;
 
@@ -274,5 +274,62 @@ describe('Studio API', () => {
         expect(callback).toHaveBeenCalledTimes(1);
 
         expect(callback).toHaveBeenCalledWith(event);
+    });
+
+    it('binds workflow creation to the expected account', async () => {
+        const { fetchMock } = await setup();
+
+        const [, options] = fetchMock.mock.calls[0];
+
+        expect(
+            options.headers.get('X-Expected-User'),
+        ).toBe('user-1');
+    });
+
+    it('recovers approval history using a read-only request', async () => {
+        const { api, signal, fetchMock } = await setup();
+
+        const history = {
+            status: 'saved',
+            recordingId: 'recording-1',
+            canRetry: false,
+            message: 'تم حفظ التسجيل في السجل بنجاح.',
+        };
+
+        fetchMock.mockResolvedValueOnce(
+            Response.json({
+                ...session,
+                status: 'approved',
+                audioRevision: 1,
+                hasFinalAudio: true,
+                history,
+            }),
+        );
+
+        const result = await api.current(signal, true);
+
+        expect(result.history).toEqual(history);
+
+        const [url, options] = fetchMock.mock.calls[1];
+
+        expect(url).toBe(
+            '/api/v1/sessions/current?history=1',
+        );
+
+        expect(options.method).toBe('GET');
+
+        expect(
+            options.headers.get('X-Expected-User'),
+        ).toBe('user-1');
+
+        expect(
+            options.headers.get('X-Session-Token'),
+        ).toBe(token);
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+
+        expect(result).not.toHaveProperty(
+            'sessionToken',
+        );
     });
 });

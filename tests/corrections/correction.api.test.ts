@@ -59,7 +59,7 @@ async function setup() {
 
     vi.stubGlobal('fetch', fetchMock);
 
-    const api = new StudioApi();
+    const api = new StudioApi('user-1');
 
     const signal = new AbortController().signal;
 

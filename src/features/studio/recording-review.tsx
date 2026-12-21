@@ -174,14 +174,6 @@ export function RecordingReview({
                         onSettings={onSettings}
                     />
 
-                    {session.failure &&
-                        studio.correction?.proposal && (
-                            <p className="bg-secondary-100 text-secondary-950 rounded-xl p-4 text-sm leading-7">
-                                التسجيل السابق ما زال متاحًا. قد تكون
-                                بعض تعديلات القاموس قد حُفظت بالفعل.
-                            </p>
-                        )}
-
                     {!studio.isPending &&
                         !studio.uncertain &&
                         session.status === 'reviewing' && (
@@ -435,12 +427,44 @@ export function RecordingReview({
                     </div>
                 )}
 
-                {approved && !history && (
-                    <p className="text-muted-foreground text-sm leading-7">
-                        تم اعتماد التسجيل، لكن تعذّر التحقق
-                        من حالة حفظه في السجل.
-                    </p>
-                )}
+                {approved &&
+                    (!history || history.status === 'pending') && (
+                        <div className="bg-secondary-100 text-secondary-950 flex flex-col gap-3 rounded-2xl p-4">
+                            {!history && (
+                                <p
+                                    role="status"
+                                    className="text-sm leading-7"
+                                >
+                                    تم اعتماد التسجيل. يمكنك التحقق
+                                    من حالة حفظه في السجل أو تنزيله الآن.
+                                </p>
+                            )}
+
+                            <Button
+                                variant="outline"
+                                className="min-h-11 w-full sm:w-fit"
+                                disabled={
+                                    studio.isPending ||
+                                    studio.uncertain
+                                }
+                                onClick={studio.checkHistory}
+                                title="التحقق من حالة حفظ التسجيل"
+                            >
+                                <RefreshCw
+                                    aria-hidden="true"
+                                    className={
+                                        studio.operation === 'history'
+                                            ? 'motion-safe:animate-spin'
+                                            : undefined
+                                    }
+                                />
+
+                                {studio.operation === 'history'
+                                    ? 'جارٍ التحقق...'
+                                    : 'التحقق من حالة الحفظ'}
+                            </Button>
+                        </div>
+                    )}
 
                 {approved && (
                     <Button

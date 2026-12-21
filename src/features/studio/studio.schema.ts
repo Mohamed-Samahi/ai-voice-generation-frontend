@@ -73,6 +73,23 @@ export const progressSchema = z.object({
     retryAt: z.number().optional(),
 });
 
+export const historySaveSchema = z.object({
+    status: z.enum([
+        'pending',
+        'saved',
+        'failed',
+        'removed',
+    ]),
+
+    recordingId: z.string().nullable(),
+
+    message: z.string(),
+
+    canRetry: z.boolean(),
+
+    retryAt: z.number().optional(),
+});
+
 export const sessionSchema = z.object({
     sessionId: z.string(),
 
@@ -87,6 +104,8 @@ export const sessionSchema = z.object({
     completedSentences: z.number().int().nonnegative(),
 
     hasFinalAudio: z.boolean(),
+
+    history: historySaveSchema.optional(),
 
     failure: workflowFailureSchema.nullable(),
 
@@ -204,23 +223,6 @@ export const generatedAudioSchema = z.object({
     status: sessionStatusSchema,
     completedSentences: z.number().int().nonnegative(),
     hasFinalAudio: z.boolean(),
-});
-
-export const historySaveSchema = z.object({
-    status: z.enum([
-        'pending',
-        'saved',
-        'failed',
-        'removed',
-    ]),
-
-    recordingId: z.string().nullable(),
-
-    message: z.string(),
-
-    canRetry: z.boolean(),
-
-    retryAt: z.number().optional(),
 });
 
 export const approvalSchema = z.object({
