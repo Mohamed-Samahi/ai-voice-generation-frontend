@@ -31,7 +31,7 @@ export function AppShell({
     }
 
     return (
-        <div className="section-mint min-h-dvh">
+        <div className="page-surface min-h-dvh">
             <a
                 href="#main-content"
                 className="focus:bg-white focus:text-primary-700 sr-only focus:not-sr-only focus:fixed focus:top-4 focus:z-50 focus:rounded-xl focus:p-4"

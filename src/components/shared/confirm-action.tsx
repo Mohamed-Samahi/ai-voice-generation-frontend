@@ -1,4 +1,5 @@
 'use client';
+import {CircleHelp} from 'lucide-react';
 
 import type { ReactElement } from 'react';
 
@@ -36,7 +37,7 @@ export function ConfirmAction({
             </AlertDialogTrigger>
 
             <AlertDialogContent dir="rtl">
-                <AlertDialogHeader>
+                <AlertDialogHeader><CircleHelp aria-hidden/>
                     <AlertDialogTitle>
                         {title}
                     </AlertDialogTitle>

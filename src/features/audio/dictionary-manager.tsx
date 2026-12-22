@@ -1,4 +1,6 @@
 'use client';
+import {Info} from 'lucide-react';
+import { ResourceSelect } from '@/components/shared/voice-controls';
 
 import {
     useEffect,
@@ -206,26 +208,8 @@ export function DictionaryManager({
                 </div>
             )}
 
-            <Button
-                variant="outline"
-                className="min-h-12"
-                disabled={
-                    dictionaries.isFetching ||
-                    editor.isPending
-                }
-                title="تحميل القواميس المتاحة"
-                onClick={() =>
-                    void dictionaries.refetch()
-                }
-            >
-                {dictionaries.isFetching
-                    ? 'جارٍ تحميل القواميس...'
-                    : dictionaries.isError
-                        ? 'إعادة المحاولة'
-                        : dictionaries.data
-                            ? 'تحديث القواميس'
-                            : 'عرض القواميس'}
-            </Button>
+            {dictionaries.isFetching && <div role="status" className="h-11 animate-pulse rounded-lg bg-muted"><span className="sr-only">جارٍ التحميل</span></div>}
+  {dictionaries.isError && <Button variant="outline" disabled={dictionaries.isFetching} onClick={()=>void dictionaries.refetch()}>إعادة المحاولة</Button>}
 
             {dictionaries.isError && (
                 <p role="alert" className="settings-error">
@@ -244,32 +228,7 @@ export function DictionaryManager({
                             القواميس المتاحة
                         </label>
 
-                        <select
-                            id="selected-dictionary"
-                            className="settings-select"
-                            value={selected}
-                            title="اختيار قاموس النطق"
-                            onChange={(event) =>
-                                setSelected(
-                                    event.target.value,
-                                )
-                            }
-                        >
-                            <option value="">
-                                اختر قاموسًا
-                            </option>
-
-                            {dictionaries.data.dictionaries.map(
-                                (dictionary) => (
-                                    <option
-                                        key={dictionary.id}
-                                        value={dictionary.id}
-                                    >
-                                        {dictionary.name}
-                                    </option>
-                                ),
-                            )}
-                        </select>
+                        <ResourceSelect id="selected-dictionary" value={selected} disabled={editor.isPending} onChange={value=>{setSelected(value);editor.resetError()}} placeholder="اختر قاموسًا" options={dictionaries.data.dictionaries}/>
 
                         <Button
                             className="min-h-11"
@@ -293,8 +252,7 @@ export function DictionaryManager({
                 !settings.dictionaryId &&
                 !pending && (
                     <>
-                        <p className="text-sm leading-7">
-                            لا توجد قواميس متاحة. يمكنك إنشاء
+                        <p className="app-note"><Info aria-hidden/>لا توجد قواميس متاحة. يمكنك إنشاء
                             قاموس الآن أو المتابعة بدونه.
                             قد يتطلب المزوّد إضافة أول قاعدة
                             نطق عند الإنشاء.
@@ -481,4 +439,4 @@ export function DictionaryManager({
             )}
         </section>
     );
-} 
+}

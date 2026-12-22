@@ -1,16 +1,17 @@
 'use client';
+import { useState, type CSSProperties } from 'react';
+import { UserRound, LogOut } from 'lucide-react';
+import { useAuthSession } from '@/hooks/auth/use-auth-session';
+import { useLogout } from '@/hooks/auth/use-logout';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Button } from '@/components/ui/button';
 
 import Link from 'next/link';
 
 import { usePathname } from 'next/navigation';
 
-import {
-    AudioLines,
-    History,
-    Settings,
-} from 'lucide-react';
-
-import { cn } from '@/lib/utils';
+import { AudioLines, History, Settings } from 'lucide-react';
 
 const navigationItems = [
     {
@@ -44,57 +45,92 @@ const navigationItems = [
     },
 ] as const;
 
-export function AppNavigation() {
-    const pathname = usePathname();
-
+function AccountMenu() {
+    const { data } = useAuthSession();
+    const [open, setOpen] = useState(false);
+    const user = data?.user;
+    const logout = useLogout(user?.id ?? '');
+    const initials = (user?.name || user?.email || 'ح')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join('')
+        .toUpperCase();
     return (
-        <nav
-            aria-label="التنقل الرئيسي"
-            className="app-navigation"
-        >
-            <ul className="flex items-center justify-evenly gap-2 lg:flex-col lg:gap-4">
-                {navigationItems.map((item) => {
-                    const Icon = item.icon;
-
-                    const active =
-                        pathname === item.href ||
-                        pathname.startsWith(`${item.href}/`);
-
-                    return (
-                        <li
-                            key={item.href}
-                            className="flex-1 lg:w-full lg:flex-none"
-                        >
-                            <Link
-                                href={item.href}
-                                title={item.title}
-                                prefetch={false}
-                                aria-current={
-                                    active ? 'page' : undefined
-                                }
-                                className={cn(
-                                    'flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-3 py-2',
-                                    'text-xs font-semibold transition-colors',
-                                    'focus-visible:ring-primary-600 focus-visible:ring-2 focus-visible:outline-none',
-                                    'motion-reduce:transition-none',
-
-                                    active
-                                        ? 'bg-primary-50 text-primary-700'
-                                        : 'text-tertiary-950 hover:bg-tertiary-50',
-                                )}
-                            >
-                                <Icon
-                                    aria-hidden="true"
-                                    className="size-5"
-                                    strokeWidth={active ? 2.25 : 1.75}
-                                />
-
-                                <span>{item.label}</span>
-                            </Link>
-                        </li>
-                    );
-                })}
-            </ul>
+        <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger className="nav-item" title="فتح قائمة الحساب">
+                <UserRound aria-hidden />
+                <span>حسابي</span>
+            </PopoverTrigger>
+            <PopoverContent
+                align="end"
+                side="top"
+                sideOffset={12}
+                dir="rtl"
+                className="w-[min(20rem,90vw)] space-y-3 bg-white p-4"
+            >
+                <div className="flex items-center gap-3">
+                    <Avatar className="size-12">
+                        <AvatarImage src={user?.picture ?? undefined} alt="" />
+                        <AvatarFallback>{initials}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                        <strong>{user?.name || 'حسابي'}</strong>
+                        <p className="truncate text-sm text-muted-foreground">
+                            <bdi>{user?.email}</bdi>
+                        </p>
+                    </div>
+                </div>
+                <Link
+                    className="block w-full rounded-lg bg-primary-50 p-3 hover:bg-primary-100"
+                    href="/settings#profile"
+                    onClick={() => setOpen(false)}
+                >
+                    إعدادات الحساب
+                </Link>
+                {logout.error && (
+                    <p className="settings-error" role="alert">
+                        تحقّق من اتصالك قبل محاولة تسجيل الخروج مجددًا.
+                    </p>
+                )}
+                <div className="studio-actions">
+                    <Button
+                        variant="destructive"
+                        disabled={!user || logout.isPending}
+                        onClick={() => logout.mutate()}
+                    >
+                        <LogOut />
+                        تسجيل الخروج
+                    </Button>
+                </div>
+            </PopoverContent>
+        </Popover>
+    );
+}
+export function AppNavigation() {
+    const path = usePathname();
+    const active = navigationItems.findIndex(
+        (i) => path === i.href || path.startsWith(i.href + '/'),
+    );
+    return (
+        <nav aria-label="التنقل الرئيسي" className="app-navigation">
+            <div className="nav-track" style={{ '--active': active } as CSSProperties}>
+                {active >= 0 && <span className="nav-marker" aria-hidden />}
+                {navigationItems.map(({ href, label, title, icon: Icon }, i) => (
+                    <Link
+                        key={href}
+                        href={href}
+                        title={title}
+                        aria-current={i === active ? 'page' : undefined}
+                        className="nav-item"
+                    >
+                        <Icon aria-hidden />
+                        <span>{label}</span>
+                    </Link>
+                ))}
+                <AccountMenu />
+            </div>
         </nav>
     );
 }

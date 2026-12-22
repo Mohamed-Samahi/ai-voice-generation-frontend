@@ -1,4 +1,5 @@
 'use client';
+import {Info} from 'lucide-react';
 
 import {
     History,
@@ -57,7 +58,7 @@ export function RecordingsList({
                 </p>
             </header>
 
-            <aside className="bg-primary-50 text-primary-950 rounded-2xl p-4 text-sm leading-7">
+            <aside className="app-note"><Info aria-hidden/>
                 ننصحك بتنزيل تسجيلاتك المهمة، فقد يتغيّر
                 توفر الملفات الصوتية أو صلاحيات الوصول إليها
                 لدى ElevenLabs.
@@ -147,6 +148,7 @@ export function RecordingsList({
                 </div>
             )}
 
+            {history.removalError && <p role="alert" className="settings-error">{history.removalError}</p>}
             {history.error && (
                 <div className="app-panel flex flex-col items-start gap-4 bg-white">
                     <p

@@ -205,7 +205,7 @@ export function PersonalTags({
                     استخدم كلمة إلى ثلاث كلمات باللغة
                     الإنجليزية، بحد أقصى ٣٢ حرفًا بعد
                     التنسيق. مثال{' '}
-                    <bdi dir="ltr">[deeply emotional]</bdi>
+                    <bdi dir="ltr">[gentle emphasis]</bdi>
                 </p>
 
                 <div className="flex min-h-11 items-center gap-3">
@@ -311,7 +311,7 @@ export function PersonalTags({
                                 <ConfirmAction
                                     trigger={
                                         <Button
-                                            variant="ghost"
+                                            variant="destructive"
                                             className="text-destructive size-11"
                                             title={`حذف ${tag.label}`}
                                             aria-label={`حذف ${tag.label}`}

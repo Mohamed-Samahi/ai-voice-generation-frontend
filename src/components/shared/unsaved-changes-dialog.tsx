@@ -1,4 +1,5 @@
 'use client';
+import {FileWarning} from 'lucide-react';
 
 import {
     AlertDialog,
@@ -32,7 +33,7 @@ export function UnsavedChangesDialog({
             }}
         >
             <AlertDialogContent dir="rtl">
-                <AlertDialogHeader>
+                <AlertDialogHeader><FileWarning aria-hidden/>
                     <AlertDialogTitle>
                         {guard.saving
                             ? 'جارٍ حفظ التغييرات'

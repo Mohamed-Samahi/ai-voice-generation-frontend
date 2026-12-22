@@ -1,4 +1,5 @@
 'use client';
+import {LoaderCircle} from 'lucide-react';
 
 import { useState } from 'react';
 
@@ -74,7 +75,7 @@ export function CorrectionDialog({
                 showCloseButton={false}
                 className="correction-dialog sm:max-w-xl"
             >
-                <DialogHeader>
+                <DialogHeader><AudioLines aria-hidden/>
                     <DialogTitle className="heading-card">
                         {proposal
                             ? 'مراجعة تصحيحات النطق'
@@ -355,7 +356,7 @@ export function CorrectionDialog({
                     </p>
                 )}
 
-                <div className="correction-dialog-actions">
+                {busy && <p role="status" className="flex items-center gap-2 text-sm"><LoaderCircle className="size-4 animate-spin"/>جارٍ تنفيذ الطلب…</p>}<div className="correction-dialog-actions">
                     {proposal ? (
                         <Button
                             className="min-h-12 w-full"

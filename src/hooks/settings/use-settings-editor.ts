@@ -7,7 +7,7 @@ import {
     useQueryClient,
 } from '@tanstack/react-query';
 
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 import {
     getSettings,
@@ -245,7 +245,7 @@ export function useSettingsEditor(
         try {
             return await mutation.mutateAsync();
         } catch {
-            // The relevant form renders the backend error.
+            toast.error('تعذّر حفظ التغييرات', {description:'تحقّق من الحقول الموضحة في الإعدادات.'});
             return;
         }
     }

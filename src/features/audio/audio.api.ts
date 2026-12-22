@@ -48,8 +48,10 @@ export const audioKeys = {
 export async function getVoices(
     userId: string,
     signal?: AbortSignal,
+    server?: { origin: string; cookie?: string },
 ) {
     const data = await apiJson('/audio/voices', {
+        ...server,
         expectedUserId: userId,
         signal,
     });
@@ -60,8 +62,10 @@ export async function getVoices(
 export async function getDictionaries(
     userId: string,
     signal?: AbortSignal,
+    server?: { origin: string; cookie?: string },
 ) {
     const data = await apiJson('/audio/dictionaries', {
+        ...server,
         expectedUserId: userId,
         signal,
     });

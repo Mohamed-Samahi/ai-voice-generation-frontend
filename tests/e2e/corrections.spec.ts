@@ -329,12 +329,19 @@ test('corrects five words across two of eighteen sentences', async ({
                     return;
                 }
 
-                if (path === '/script') {
+                if(method==='GET' && path.startsWith('/audio')){
+                    await route.fulfill({contentType:'audio/mpeg',body:Buffer.from('ID3')});
+                    return;
+                }
+                if (path === '/script' || path === '/script/review') {
+                    if(path==='/script/review') expect(body.scriptRevision).toBe(1);
+
                     await route.fulfill({
                         json: {
                             sessionId: 'session-1',
                             status: 'prepared',
-                            sentences,
+                            scriptRevision:path==='/script'?1:2,
+                            sentences:sentences.map((s,i)=>({...s,section:'hadeeth',taggedText:(i?'':'[calm] ')+s.originalText+'\n'})),
                         },
                     });
 
@@ -589,15 +596,15 @@ test('corrects five words across two of eighteen sentences', async ({
             exact: true,
         }).click();
 
+        await expect(page.locator('#review-hadeeth')).toBeVisible();
+        expect(generationRequests).toBe(0);
+        await page.getByRole('button',{name:'توليد التسجيل الصوتي'}).click();
+
         await expect(
             page.locator('[data-sentence-id]'),
         ).toHaveCount(18);
 
-        await page.getByRole('button', {
-            name: 'الاستماع إلى الجملة 3',
-            exact: true,
-        }).click();
-
+        await expect(page.locator('audio')).toHaveCount(19);
         const preservedPlayer = page.locator(
             '[data-sentence-id="s2"] audio',
         );

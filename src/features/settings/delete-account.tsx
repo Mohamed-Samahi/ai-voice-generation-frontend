@@ -1,4 +1,5 @@
 'use client';
+import {UserRoundMinus} from 'lucide-react';
 
 import { useState } from 'react';
 
@@ -110,7 +111,7 @@ export function DeleteAccount({
                     dir="rtl"
                     className="max-h-[90dvh] overflow-y-auto"
                 >
-                    <AlertDialogHeader>
+                    <AlertDialogHeader><UserRoundMinus aria-hidden/>
                         <AlertDialogTitle>
                             حذف الحساب نهائيًا؟
                         </AlertDialogTitle>
@@ -154,8 +155,7 @@ export function DeleteAccount({
                                 <li>سجل التسجيلات المحفوظة.</li>
                             </ul>
 
-                            <p>
-                                لن يتم حذف حساباتك أو ملفاتك أو
+                            <p className="app-note"><AlertTriangle aria-hidden/>لن يتم حذف حساباتك أو ملفاتك أو
                                 قواميسك المحفوظة لدى الخدمات الخارجية.
                             </p>
 

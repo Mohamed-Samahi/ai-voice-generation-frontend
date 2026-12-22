@@ -3,7 +3,7 @@ import {
     QueryClient,
 } from '@tanstack/react-query';
 
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 import { getErrorMessage } from '@/lib/api/api-error';
 
@@ -18,6 +18,7 @@ export function createQueryClient() {
                 // Initial loading errors are handled
                 // by the corresponding page or component.
                 if (query.state.data === undefined) {
+                toast.error('تعذّر تحميل البيانات', {id:query.queryHash});
                     return;
                 }
 

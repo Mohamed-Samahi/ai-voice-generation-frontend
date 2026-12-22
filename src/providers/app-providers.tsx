@@ -7,13 +7,11 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 
 import { DirectionProvider } from '@/components/ui/direction';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { Toaster } from '@/components/ui/sonner';
+import { ToastProvider } from '@/components/ui/toast';
 
 import { getQueryClient } from '@/lib/query/query-client';
 
-import {
-    NavigationGuardProvider,
-} from 'nextjs-nav-guard';
+import { NavigationGuardProvider } from 'nextjs-nav-guard';
 
 interface AppProvidersProps {
     children: ReactNode;
@@ -26,27 +24,13 @@ export function AppProviders({ children }: AppProvidersProps) {
         <QueryClientProvider client={queryClient}>
             <DirectionProvider dir="rtl">
                 <TooltipProvider>
-                    <NavigationGuardProvider>
-                        {children}
-                    </NavigationGuardProvider>
-
-                    <Toaster
-                        dir="rtl"
-                        theme="light"
-                        position="top-center"
-                        duration={4500}
-                        visibleToasts={3}
-                        gap={12}
-                        offset={24}
-                        closeButton
-                        richColors
-                    />
+                    <ToastProvider>
+                        <NavigationGuardProvider>{children}</NavigationGuardProvider>
+                    </ToastProvider>
                 </TooltipProvider>
             </DirectionProvider>
 
-            {process.env.NODE_ENV === 'development' && (
-                <ReactQueryDevtools initialIsOpen={false} />
-            )}
+            {process.env.NODE_ENV === 'development' && <ReactQueryDevtools initialIsOpen={false} />}
         </QueryClientProvider>
     );
 }

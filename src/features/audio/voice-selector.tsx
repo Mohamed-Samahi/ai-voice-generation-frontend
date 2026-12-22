@@ -1,10 +1,12 @@
 'use client';
+import {Spinner} from '@/components/ui/spinner';
+import { ResourceSelect } from '@/components/shared/voice-controls';
 
 import { useState } from 'react';
 
 import {
     AudioLines,
-    LoaderCircle,
+
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -103,30 +105,8 @@ export function VoiceSelector({
                 </p>
             )}
 
-            <Button
-                variant="outline"
-                className="min-h-12"
-                disabled={
-                    voices.isFetching || editor.isPending
-                }
-                title="تحميل الأصوات المتاحة من ElevenLabs"
-                onClick={() => void voices.refetch()}
-            >
-                {voices.isFetching && (
-                    <LoaderCircle
-                        aria-hidden="true"
-                        className="animate-spin motion-reduce:animate-none"
-                    />
-                )}
-
-                {voices.isFetching
-                    ? 'جارٍ تحميل الأصوات...'
-                    : voices.isError
-                        ? 'إعادة المحاولة'
-                        : voices.data
-                            ? 'تحديث الأصوات'
-                            : 'عرض الأصوات'}
-            </Button>
+            {voices.isFetching && <div role="status" className="h-11 animate-pulse rounded-lg bg-muted"><span className="sr-only">جارٍ التحميل</span></div>}
+  {voices.isError && <Button variant="outline" disabled={voices.isFetching} onClick={()=>void voices.refetch()}>إعادة المحاولة</Button>}
 
             {voices.isError && (
                 <p role="alert" className="settings-error">
@@ -149,35 +129,7 @@ export function VoiceSelector({
                                 الصوت
                             </label>
 
-                            <select
-                                id="selected-voice"
-                                className="settings-select"
-                                value={selected}
-                                title="اختر صوت التسجيل"
-                                disabled={editor.isPending}
-                                onChange={(event) => {
-                                    setSelected(
-                                        event.target.value,
-                                    );
-
-                                    editor.resetError();
-                                }}
-                            >
-                                <option value="">
-                                    اختر صوتًا
-                                </option>
-
-                                {voices.data.voices.map(
-                                    (voice) => (
-                                        <option
-                                            key={voice.id}
-                                            value={voice.id}
-                                        >
-                                            {voice.name}
-                                        </option>
-                                    ),
-                                )}
-                            </select>
+                            <ResourceSelect id="selected-voice" value={selected} disabled={editor.isPending} onChange={value=>{setSelected(value);editor.resetError()}} placeholder="اختر صوتًا" options={voices.data.voices}/>
 
                             {currentVoice && previewUrl && (
                                 <audio
@@ -218,7 +170,7 @@ export function VoiceSelector({
                 >
                     {editor.isPending &&
                         editor.activeArea === 'voice'
-                        ? 'جارٍ الحفظ...'
+                        ? <><Spinner/>جارٍ الحفظ...</>
                         : onboarding
                             ? settings.dictionaryId
                                 ? 'حفظ الصوت وفتح الاستوديو'

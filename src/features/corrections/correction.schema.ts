@@ -64,7 +64,7 @@ export const correctionPreviewSchema = z.object({
     message: z.string(),
 
     dictionary: z.object({
-        action: z.enum(['create', 'update']),
+        action: z.enum(['create', 'update', 'session']),
 
         requiresCreationConfirmation: z.boolean(),
 

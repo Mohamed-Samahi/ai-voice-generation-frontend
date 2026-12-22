@@ -9,7 +9,7 @@ import {
     type InfiniteData,
 } from '@tanstack/react-query';
 
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
 import {
     recordingKeys,
@@ -88,8 +88,8 @@ export function useRecordings(userId: string) {
             await queryClient.invalidateQueries(filters);
         },
 
-        onError: (error) => {
-            toast.error(getErrorMessage(error));
+        onError: () => {
+            toast.error('تعذّر حذف التسجيل');
         },
     });
 
@@ -122,7 +122,7 @@ export function useRecordings(userId: string) {
 
         isFetching: query.isFetching,
 
-        error: query.error,
+        error: query.error,removalError:removal.error?getErrorMessage(removal.error):null,
 
         hasNextPage: query.hasNextPage,
 

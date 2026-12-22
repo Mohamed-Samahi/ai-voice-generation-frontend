@@ -90,7 +90,7 @@ function SetupWizard({
     }
 
     return (
-        <main className="section-mint min-h-dvh">
+        <main className="section-sand min-h-dvh">
             <div className="app-container section-spacing-compact">
                 <div className="mx-auto flex max-w-xl flex-col gap-5">
                     <header className="section-header">

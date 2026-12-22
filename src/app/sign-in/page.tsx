@@ -19,7 +19,7 @@ export default function SignInPage() {
     }
 
     return (
-        <main className="section-mint flex min-h-dvh items-center">
+        <main className="section-sand flex min-h-dvh items-center">
             <div className="app-container section-spacing">
                 <section className="mx-auto flex w-full max-w-md flex-col items-center gap-8">
                     <header className="section-header items-center text-center">

@@ -1,4 +1,5 @@
 'use client';
+import {toast} from '@/components/ui/toast';
 
 import {
     useMutation,
@@ -33,6 +34,7 @@ export function useDeleteAccount(userId: string) {
 
         networkMode: 'always',
 
+        onError:()=>toast.error('تعذّر حذف الحساب'),
         onSuccess: () => {
             leaveAuthenticatedApp(queryClient);
         },

@@ -1,4 +1,5 @@
 'use client';
+import {Spinner} from '@/components/ui/spinner';
 
 import {
     AudioLines,
@@ -79,7 +80,7 @@ export function CorrectionToolbar({
                 disabled={pending}
                 onClick={onPreview}
             >
-                <AudioLines aria-hidden="true" />
+                {pending?<Spinner/>:<AudioLines aria-hidden="true" />}
 
                 {pending
                     ? 'جارٍ تجهيز المعاينة...'

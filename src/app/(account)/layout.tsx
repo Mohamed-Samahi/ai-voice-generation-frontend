@@ -1,15 +1,10 @@
-import {
-    Suspense,
-    type ReactNode,
-} from 'react';
+import Loading from '@/app/loading';
+import { audioKeys, getVoices, getDictionaries } from '@/features/audio/audio.api';
+import { Suspense, type ReactNode } from 'react';
 
 import { redirect } from 'next/navigation';
 
-import {
-    dehydrate,
-    HydrationBoundary,
-    QueryClient,
-} from '@tanstack/react-query';
+import { dehydrate, HydrationBoundary, QueryClient } from '@tanstack/react-query';
 
 import { AppShell } from '@/components/layout/app-shell';
 
@@ -17,28 +12,17 @@ import { ConnectionError } from '@/components/shared/connection-error';
 
 import { authKeys } from '@/features/auth/auth.api';
 
-import {
-    getSettings,
-    settingsKeys,
-} from '@/features/settings/settings.api';
+import { getSettings, settingsKeys } from '@/features/settings/settings.api';
 
-import {
-    ApiError,
-    getErrorMessage,
-} from '@/lib/api/api-error';
+import { ApiError, getErrorMessage } from '@/lib/api/api-error';
 
-import {
-    getServerRequest,
-    getServerSession,
-} from '@/lib/api/server-request';
+import { getServerRequest, getServerSession } from '@/lib/api/server-request';
 
 interface AccountLayoutProps {
     children: ReactNode;
 }
 
-async function AccountBoundary({
-    children,
-}: AccountLayoutProps) {
+async function AccountBoundary({ children }: AccountLayoutProps) {
     const request = await getServerRequest();
 
     if (!request.cookie) {
@@ -66,7 +50,7 @@ async function AccountBoundary({
         if (session) {
             const userId = session.user.id;
 
-            await queryClient.fetchQuery({
+            const settings = await queryClient.fetchQuery({
                 queryKey: settingsKeys.current(userId),
 
                 queryFn: () =>
@@ -78,23 +62,30 @@ async function AccountBoundary({
                         signal: AbortSignal.timeout(10_000),
                     }),
             });
+            if (settings.onboarding.elevenLabsConfigured) {
+                const version = settings.verification.elevenLabsVoicesReadAt;
+                const signal = AbortSignal.timeout(8000);
+                await Promise.all([
+                    queryClient.prefetchQuery({
+                        queryKey: audioKeys.voices(userId, version),
+                        queryFn: () => getVoices(userId, signal, request),
+                    }),
+                    queryClient.prefetchQuery({
+                        queryKey: audioKeys.dictionaries(userId, version),
+                        queryFn: () => getDictionaries(userId, signal, request),
+                    }),
+                ]);
+            }
         }
     } catch (error) {
         if (
             error instanceof ApiError &&
-            (
-                error.code === 'AUTH_REQUIRED' ||
-                error.code === 'AUTH_EXPIRED'
-            )
+            (error.code === 'AUTH_REQUIRED' || error.code === 'AUTH_EXPIRED')
         ) {
             redirect('/sign-in');
         }
 
-        return (
-            <ConnectionError
-                message={getErrorMessage(error)}
-            />
-        );
+        return <ConnectionError message={getErrorMessage(error)} />;
     }
 
     if (!session) {
@@ -103,30 +94,24 @@ async function AccountBoundary({
 
     return (
         <HydrationBoundary state={dehydrate(queryClient)}>
-            <AppShell expiresAt={session.expiresAt}>
-                {children}
-            </AppShell>
+            <AppShell expiresAt={session.expiresAt}>{children}</AppShell>
         </HydrationBoundary>
     );
 }
 
-export default function AccountLayout({
-    children,
-}: AccountLayoutProps) {
+export default function AccountLayout({ children }: AccountLayoutProps) {
     return (
         <Suspense
             fallback={
                 <main
-                    className="section-mint flex min-h-dvh items-center justify-center"
+                    className="section-sand flex min-h-dvh items-center justify-center"
                     role="status"
                 >
-                    جارٍ تحميل التطبيق...
+                    <Loading />
                 </main>
             }
         >
-            <AccountBoundary>
-                {children}
-            </AccountBoundary>
+            <AccountBoundary>{children}</AccountBoundary>
         </Suspense>
     );
 }

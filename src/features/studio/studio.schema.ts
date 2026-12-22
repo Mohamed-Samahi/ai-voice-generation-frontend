@@ -1,8 +1,6 @@
 import { z } from 'zod';
 
-import {
-    deliveryStyleSchema,
-} from '@/features/settings/settings.schema';
+import { deliveryStyleSchema } from '@/features/settings/settings.schema';
 
 import {
     appliedCorrectionSchema,
@@ -33,12 +31,7 @@ export const workflowFailureSchema = z.object({
 
     code: z.string(),
 
-    recovery: z.enum([
-        'auto',
-        'fix',
-        'review',
-        'stop',
-    ]),
+    recovery: z.enum(['auto', 'fix', 'review', 'stop']),
 
     step: workflowStepSchema,
 
@@ -52,13 +45,7 @@ export const workflowFailureSchema = z.object({
 });
 
 export const progressSchema = z.object({
-    stage: z.enum([
-        'idle',
-        'running',
-        'waiting',
-        'completed',
-        'failed',
-    ]),
+    stage: z.enum(['idle', 'running', 'waiting', 'completed', 'failed']),
 
     step: workflowStepSchema.nullable(),
 
@@ -74,12 +61,7 @@ export const progressSchema = z.object({
 });
 
 export const historySaveSchema = z.object({
-    status: z.enum([
-        'pending',
-        'saved',
-        'failed',
-        'removed',
-    ]),
+    status: z.enum(['pending', 'saved', 'failed', 'removed']),
 
     recordingId: z.string().nullable(),
 
@@ -134,14 +116,8 @@ export const scriptInputSchema = (limit: number) =>
     z
         .string()
         .max(limit, `الحد الأقصى للنص هو ${limit} حرفًا.`)
-        .refine(
-            (text) => text.trim().length > 0,
-            'أدخل النص المراد تسجيله.',
-        )
-        .refine(
-            (text) => /\p{Script=Arabic}/u.test(text),
-            'يجب أن يحتوي النص على كلمات عربية.',
-        );
+        .refine((text) => text.trim().length > 0, 'أدخل النص المراد تسجيله.')
+        .refine((text) => /\p{Script=Arabic}/u.test(text), 'يجب أن يحتوي النص على كلمات عربية.');
 
 const sectionSchema = z.object({
     title: z.string(),
@@ -157,27 +133,38 @@ export function scriptLength({ title, hadeeth, text }: NarrationSections) {
 
 export function narrationInputSchema(limit: number) {
     const arabic = scriptInputSchema(limit).refine(
-        value => /\p{L}/u.test(value),
+        (value) => /\p{L}/u.test(value),
         'أدخل كلمات عربية.',
     );
-    const optional = z.string().refine(
-        value => !value || arabic.safeParse(value).success,
-        'أدخل نصًا عربيًا أو اترك الحقل فارغًا.',
-    );
-    return z.object({
-        title: optional,
-        hadeeth: arabic,
-        text: optional,
-    }).refine(parts => scriptLength(parts) <= limit, {
-        message: 'تجاوز مجموع الحقول الحد المسموح به للتسجيل.',
-    });
+    const optional = z
+        .string()
+        .refine(
+            (value) => !value || arabic.safeParse(value).success,
+            'أدخل نصًا عربيًا أو اترك الحقل فارغًا.',
+        );
+    return z
+        .object({
+            title: optional,
+            hadeeth: arabic,
+            text: optional,
+        })
+        .refine((parts) => scriptLength(parts) <= limit, {
+            message: 'تجاوز مجموع الحقول الحد المسموح به للتسجيل.',
+        });
 }
 
+export type DraftSections = z.infer<typeof sectionSchema>;
 export const generationInputSchema = sectionSchema.extend({
-
     deliveryStyle: deliveryStyleSchema,
 
     requiredTagIds: z.array(z.string()),
+    voice: z
+        .object({
+            selectedVoiceId: z.string(),
+            dictionaryId: z.string().nullable(),
+            voiceSettings: z.object({ stability: z.number(), similarity_boost: z.number() }),
+        })
+        .optional(),
 });
 
 const narrationTagSchema = z.object({
@@ -236,6 +223,8 @@ export const scriptWordSchema = z.object({
 });
 
 export const scriptSentenceSchema = z.object({
+    section: z.enum(['title', 'hadeeth', 'text']).optional(),
+    taggedText: z.string().optional(),
     id: z.string(),
     index: z.number().int().nonnegative(),
     originalText: z.string(),
@@ -243,6 +232,8 @@ export const scriptSentenceSchema = z.object({
 });
 
 export const preparedScriptSchema = z.object({
+    scriptRevision: z.number().int().positive().optional(),
+    catalog: z.array(z.object({ id: z.string(), label: z.string() })).optional(),
     preparationNotice: z.string().optional(),
     sessionId: z.string(),
     status: sessionStatusSchema,
@@ -270,46 +261,28 @@ export const retryResultSchema = z.union([
     generatedAudioSchema,
 ]);
 
-export type SessionStatus = z.infer<
-    typeof sessionStatusSchema
->;
+export type SessionStatus = z.infer<typeof sessionStatusSchema>;
 
-export type WorkflowFailure = z.infer<
-    typeof workflowFailureSchema
->;
+export type WorkflowFailure = z.infer<typeof workflowFailureSchema>;
 
-export type WorkflowProgress = z.infer<
-    typeof progressSchema
->;
+export type WorkflowProgress = z.infer<typeof progressSchema>;
 
-export type WorkflowSession = z.infer<
-    typeof sessionSchema
->;
+export type WorkflowSession = z.infer<typeof sessionSchema>;
 
-export type ProgressEvent = z.infer<
-    typeof progressEventSchema
->;
+export type ProgressEvent = z.infer<typeof progressEventSchema>;
 
-export type GenerationInput = z.infer<
-    typeof generationInputSchema
->;
+export type GenerationInput = z.infer<typeof generationInputSchema>;
 
-export type GenerationPreview = z.infer<
-    typeof generationPreviewSchema
->;
+export type GenerationPreview = z.infer<typeof generationPreviewSchema>;
 
-export type ScriptWord = z.infer<
-    typeof scriptWordSchema
->;
+export type ScriptWord = z.infer<typeof scriptWordSchema>;
 
-export type ScriptSentence = z.infer<
-    typeof scriptSentenceSchema
->;
+export type ScriptSentence = z.infer<typeof scriptSentenceSchema>;
 
-export type PreparedScript = z.infer<
-    typeof preparedScriptSchema
->;
+export type PreparedScript = z.infer<typeof preparedScriptSchema>;
 
-export type Approval = z.infer<
-    typeof approvalSchema
->;
+export type Approval = z.infer<typeof approvalSchema>;
+
+export const retakeSchema = preparedScriptSchema.extend({
+    audioRevision: z.number().int().positive(),
+});

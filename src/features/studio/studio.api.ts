@@ -1,7 +1,5 @@
-import {
-    apiJson,
-    apiRequest,
-} from '@/lib/api/api-client';
+import type { DraftSections } from './studio.schema';
+import { apiJson, apiRequest } from '@/lib/api/api-client';
 
 import {
     approvalSchema,
@@ -9,6 +7,7 @@ import {
     generatedAudioSchema,
     generationPreviewSchema,
     preparedScriptSchema,
+    retakeSchema,
     progressEventSchema,
     retryResultSchema,
     sessionSchema,
@@ -32,8 +31,7 @@ import {
 const CURRENT = '/sessions/current';
 
 export const studioKeys = {
-    operation: (userId: string) =>
-        ['studio', userId, 'operation'] as const,
+    operation: (userId: string) => ['studio', userId, 'operation'] as const,
 };
 
 export async function readProgressStream(
@@ -74,16 +72,12 @@ export async function readProgressStream(
                 const lines = frame.split('\n');
 
                 const event = lines
-                    .find((line) =>
-                        line.startsWith('event:'),
-                    )
+                    .find((line) => line.startsWith('event:'))
                     ?.slice(6)
                     .trim();
 
                 const data = lines
-                    .filter((line) =>
-                        line.startsWith('data:'),
-                    )
+                    .filter((line) => line.startsWith('data:'))
                     .map((line) => line.slice(5).trimStart())
                     .join('\n');
 
@@ -92,9 +86,7 @@ export async function readProgressStream(
                 }
 
                 if (event === 'progress' && data) {
-                    const parsed = progressEventSchema.parse(
-                        JSON.parse(data),
-                    );
+                    const parsed = progressEventSchema.parse(JSON.parse(data));
 
                     onProgress(parsed);
                 }
@@ -165,13 +157,8 @@ export class StudioApi {
         return sessionSchema.parse(result);
     }
 
-    async current(
-        signal: AbortSignal,
-        includeHistory = false,
-    ) {
-        const endpoint = includeHistory
-            ? `${CURRENT}?history=1`
-            : CURRENT;
+    async current(signal: AbortSignal, includeHistory = false) {
+        const endpoint = includeHistory ? `${CURRENT}?history=1` : CURRENT;
 
         const data = await apiJson(endpoint, {
             ...this.sessionOptions,
@@ -191,10 +178,7 @@ export class StudioApi {
         this.clear();
     }
 
-    async preview(
-        input: GenerationInput,
-        signal: AbortSignal,
-    ) {
+    async preview(input: GenerationInput, signal: AbortSignal) {
         const data = await apiJson(`${CURRENT}/preview`, {
             method: 'POST',
 
@@ -208,10 +192,7 @@ export class StudioApi {
         return generationPreviewSchema.parse(data);
     }
 
-    async dismiss(
-        confirmationId: string,
-        signal: AbortSignal,
-    ) {
+    async dismiss(confirmationId: string, signal: AbortSignal) {
         await apiRequest(`${CURRENT}/preview`, {
             method: 'DELETE',
 
@@ -223,10 +204,7 @@ export class StudioApi {
         });
     }
 
-    async prepare(
-        confirmationId: string,
-        signal: AbortSignal,
-    ) {
+    async prepare(confirmationId: string, signal: AbortSignal) {
         const data = await apiJson(`${CURRENT}/script`, {
             method: 'POST',
 
@@ -238,6 +216,37 @@ export class StudioApi {
         });
 
         return preparedScriptSchema.parse(data);
+    }
+
+    async saveScript(
+        scriptRevision: number,
+        sections: DraftSections,
+        change: { prompt: string } | { voice: GenerationInput['voice'] },
+        signal: AbortSignal,
+    ) {
+        const action = 'prompt' in change ? 'refine' : 'review';
+        const data = await apiJson(`${CURRENT}/script/${action}`, {
+            method: 'POST',
+            ...this.sessionOptions,
+            body: { scriptRevision, sections, ...change },
+            signal,
+        });
+        return preparedScriptSchema.parse(data);
+    }
+
+    async retake(
+        sentenceId: string,
+        taggedText: string,
+        audioRevision: number,
+        signal: AbortSignal,
+    ) {
+        const data = await apiJson(`${CURRENT}/audio/retake`, {
+            method: 'POST',
+            ...this.sessionOptions,
+            body: { sentenceId, taggedText, audioRevision },
+            signal,
+        });
+        return retakeSchema.parse(data);
     }
 
     async generate(signal: AbortSignal) {
@@ -254,11 +263,7 @@ export class StudioApi {
         return generatedAudioSchema.parse(data);
     }
 
-    async retry(
-        failureId: string,
-        usageChecked: boolean,
-        signal: AbortSignal,
-    ) {
+    async retry(failureId: string, usageChecked: boolean, signal: AbortSignal) {
         const data = await apiJson(`${CURRENT}/retry`, {
             method: 'POST',
 
@@ -275,31 +280,21 @@ export class StudioApi {
         return retryResultSchema.parse(data);
     }
 
-    async subscribe(
-        signal: AbortSignal,
-        onProgress: (event: ProgressEvent) => void,
-    ) {
-        const response = await apiRequest(
-            `${CURRENT}/events`,
-            {
-                ...this.sessionOptions,
+    async subscribe(signal: AbortSignal, onProgress: (event: ProgressEvent) => void) {
+        const response = await apiRequest(`${CURRENT}/events`, {
+            ...this.sessionOptions,
 
-                headers: {
-                    Accept: 'text/event-stream',
-                },
-
-                signal,
+            headers: {
+                Accept: 'text/event-stream',
             },
-        );
+
+            signal,
+        });
 
         await readProgressStream(response, onProgress);
     }
 
-    async audio(
-        signal: AbortSignal,
-        sentenceId?: string,
-        range?: string,
-    ) {
+    async audio(signal: AbortSignal, sentenceId?: string, range?: string) {
         const path = sentenceId
             ? `${CURRENT}/audio/${encodeURIComponent(sentenceId)}`
             : `${CURRENT}/audio`;
@@ -309,111 +304,75 @@ export class StudioApi {
 
             signal,
 
-            headers: range
-                ? { Range: range }
-                : undefined,
+            headers: range ? { Range: range } : undefined,
         });
     }
 
-    async previewCorrection(
-        wordIds: string[],
-        signal: AbortSignal,
-    ) {
-        const selection = correctionSelectionSchema.parse(
-            [...new Set(wordIds)],
-        );
+    async previewCorrection(wordIds: string[], signal: AbortSignal) {
+        const selection = correctionSelectionSchema.parse([...new Set(wordIds)]);
 
-        const data = await apiJson(
-            `${CURRENT}/corrections/preview`,
-            {
-                method: 'POST',
+        const data = await apiJson(`${CURRENT}/corrections/preview`, {
+            method: 'POST',
 
-                ...this.sessionOptions,
+            ...this.sessionOptions,
 
-                body: {
-                    wordIds: selection,
-                },
-
-                signal,
+            body: {
+                wordIds: selection,
             },
-        );
+
+            signal,
+        });
 
         return correctionPreviewSchema.parse(data);
     }
 
-    async dismissCorrection(
-        confirmationId: string,
-        signal: AbortSignal,
-    ) {
-        await apiRequest(
-            `${CURRENT}/corrections/preview`,
-            {
-                method: 'DELETE',
+    async dismissCorrection(confirmationId: string, signal: AbortSignal) {
+        await apiRequest(`${CURRENT}/corrections/preview`, {
+            method: 'DELETE',
 
-                ...this.sessionOptions,
+            ...this.sessionOptions,
 
-                body: {
-                    confirmationId,
-                },
-
-                signal,
+            body: {
+                confirmationId,
             },
-        );
+
+            signal,
+        });
     }
 
-    async confirmCorrection(
-        input: CorrectionConfirmation,
-        signal: AbortSignal,
-    ) {
-        const body = correctionConfirmationSchema.parse(
-            input,
-        );
+    async confirmCorrection(input: CorrectionConfirmation, signal: AbortSignal) {
+        const body = correctionConfirmationSchema.parse(input);
 
-        const data = await apiJson(
-            `${CURRENT}/corrections/confirm`,
-            {
-                method: 'POST',
+        const data = await apiJson(`${CURRENT}/corrections/confirm`, {
+            method: 'POST',
 
-                ...this.sessionOptions,
+            ...this.sessionOptions,
 
-                body,
+            body,
 
-                signal,
-            },
-        );
+            signal,
+        });
 
         return correctionProposalSchema.parse(data);
     }
 
-    async applyCorrection(
-        input: CorrectionReference,
-        signal: AbortSignal,
-    ) {
-        const body = correctionReferenceSchema.parse(
-            input,
-        );
+    async applyCorrection(input: CorrectionReference, signal: AbortSignal) {
+        const body = correctionReferenceSchema.parse(input);
 
-        const data = await apiJson(
-            `${CURRENT}/corrections/apply`,
-            {
-                method: 'POST',
+        const data = await apiJson(`${CURRENT}/corrections/apply`, {
+            method: 'POST',
 
-                ...this.sessionOptions,
+            ...this.sessionOptions,
 
-                body,
+            body,
 
-                signal,
-            },
-        );
+            signal,
+        });
 
         return appliedCorrectionSchema.parse(data);
     }
 
-    async approve(
-        audioRevision: number,
-        title: string | undefined,
-        signal: AbortSignal,
-    ) {
+    async approve(audioRevision: number, title: string | undefined, signal: AbortSignal) {
         const data = await apiJson(`${CURRENT}/approve`, {
             method: 'POST',
 
@@ -422,9 +381,7 @@ export class StudioApi {
             body: {
                 audioRevision,
 
-                ...(title?.trim()
-                    ? { title: title.trim() }
-                    : {}),
+                ...(title?.trim() ? { title: title.trim() } : {}),
             },
 
             signal,
@@ -434,20 +391,14 @@ export class StudioApi {
     }
 
     async download(signal: AbortSignal) {
-        const response = await apiRequest(
-            `${CURRENT}/download`,
-            {
-                ...this.sessionOptions,
-                signal,
-            },
-        );
+        const response = await apiRequest(`${CURRENT}/download`, {
+            ...this.sessionOptions,
+            signal,
+        });
 
         const blob = await response.blob();
 
-        if (
-            blob.size === 0 ||
-            !blob.type.startsWith('audio/mpeg')
-        ) {
+        if (blob.size === 0 || !blob.type.startsWith('audio/mpeg')) {
             throw new Error('Invalid MP3 response');
         }
 

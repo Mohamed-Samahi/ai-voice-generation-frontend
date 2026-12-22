@@ -1,5 +1,6 @@
 'use client';
 
+
 import Link from 'next/link';
 
 import {
@@ -84,7 +85,7 @@ export default function SettingsPage() {
                 </p>
             </header>
 
-            <div className="app-panel shadow-surface flex flex-col gap-6 bg-white">
+            <div id="profile" className="app-panel shadow-surface flex flex-col gap-6 bg-white">
                 <div className="flex min-w-0 items-center gap-4">
                     <div className="bg-primary-50 text-primary-700 flex size-14 shrink-0 items-center justify-center rounded-full">
                         <UserRound
@@ -123,8 +124,8 @@ export default function SettingsPage() {
                     </Button>
                 )}
 
-                <div className="border-primary-100 border-t pt-5">
-                    <AlertDialog>
+                <div className="studio-actions">
+                    {logout.error && <p className="settings-error" role="alert">تحقّق من اتصالك قبل محاولة تسجيل الخروج مجددًا.</p>}<AlertDialog>
                         <AlertDialogTrigger asChild>
                             <Button
                                 variant="destructive"
@@ -141,7 +142,7 @@ export default function SettingsPage() {
                         </AlertDialogTrigger>
 
                         <AlertDialogContent dir="rtl">
-                            <AlertDialogHeader>
+                            <AlertDialogHeader><LogOut aria-hidden/>
                                 <AlertDialogTitle>
                                     تسجيل الخروج
                                 </AlertDialogTitle>

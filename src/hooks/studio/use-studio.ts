@@ -1,23 +1,12 @@
 'use client';
 
-import {
-    useEffect,
-    useRef,
-    useState,
-} from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import {
-    useMutation,
-    useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import {
-    settingsKeys,
-} from '@/features/settings/settings.api';
+import { settingsKeys } from '@/features/settings/settings.api';
 
-import {
-    audioKeys,
-} from '@/features/audio/audio.api';
+import { audioKeys } from '@/features/audio/audio.api';
 
 import type {
     AppliedCorrection,
@@ -25,40 +14,34 @@ import type {
     CorrectionRound,
 } from '@/features/corrections/correction.schema';
 
-import { toast } from 'sonner';
+import { toast } from '@/components/ui/toast';
 
-import {
-    StudioApi,
-    studioKeys,
-} from '@/features/studio/studio.api';
+import { StudioApi, studioKeys } from '@/features/studio/studio.api';
 
 import {
     workflowFailureSchema,
     type Approval,
     type GenerationInput,
+    type DraftSections,
     type GenerationPreview,
     type PreparedScript,
     type WorkflowProgress,
     type WorkflowSession,
 } from '@/features/studio/studio.schema';
 
-import {
-    ApiError,
-    getErrorMessage,
-} from '@/lib/api/api-error';
+import { ApiError, getErrorMessage } from '@/lib/api/api-error';
 
-import {
-    MAX_CORRECTION_WORDS,
-} from '@/features/corrections/correction.schema';
+import { MAX_CORRECTION_WORDS } from '@/features/corrections/correction.schema';
 
-import {
-    recordingKeys,
-} from '@/features/recordings/recordings.api';
+import { recordingKeys } from '@/features/recordings/recordings.api';
 
 type Operation =
     | 'preview'
     | 'dismiss'
     | 'generate'
+    | 'prepare'
+    | 'refine'
+    | 'retake'
     | 'retry'
     | 'refresh'
     | 'restore'
@@ -71,9 +54,7 @@ type Operation =
     | 'correction-confirm'
     | 'correction-apply';
 
-type StudioTask = (
-    signal: AbortSignal,
-) => Promise<void>;
+type StudioTask = (signal: AbortSignal) => Promise<void>;
 
 interface PendingTask {
     execute: StudioTask;
@@ -84,49 +65,36 @@ interface PendingTask {
 function isMissingSession(error: unknown) {
     return (
         error instanceof ApiError &&
-        (
-            error.code === 'SESSION_MISSING' ||
-            error.code === 'SESSION_CLOSED'
-        )
+        (error.code === 'SESSION_MISSING' || error.code === 'SESSION_CLOSED')
     );
 }
 
 export function useStudio(userId: string) {
-    const [api] = useState(
-        () => new StudioApi(userId),
-    );
+    const [api] = useState(() => new StudioApi(userId));
 
     const queryClient = useQueryClient();
 
-    const [correction, setCorrection] =
-        useState<CorrectionRound | null>(null);
+    const [correction, setCorrection] = useState<CorrectionRound | null>(null);
 
-    const [clipRevisions, setClipRevisions] =
-        useState<Record<string, number>>({});
+    const [clipRevisions, setClipRevisions] = useState<Record<string, number>>({});
 
-    const [selectedWordIds, setSelectedWordIds] =
-        useState<string[]>([]);
+    const [selectedWordIds, setSelectedWordIds] = useState<string[]>([]);
 
-    const [session, setSession] =
-        useState<WorkflowSession | null>(null);
+    const [session, setSession] = useState<WorkflowSession | null>(null);
 
-    const [preview, setPreview] =
-        useState<GenerationPreview | null>(null);
+    const [preview, setPreview] = useState<GenerationPreview | null>(null);
 
-    const [script, setScript] =
-        useState<PreparedScript | null>(null);
+    const [script, setScript] = useState<PreparedScript | null>(null);
 
-    const [approval, setApproval] =
-        useState<Approval | null>(null);
+    const [approval, setApproval] = useState<Approval | null>(null);
 
-    const [progress, setProgress] =
-        useState<WorkflowProgress | null>(null);
+    const [progress, setProgress] = useState<WorkflowProgress | null>(null);
 
-    const [operation, setOperation] =
-        useState<Operation | null>(null);
+    const [operation, setOperation] = useState<Operation | null>(null);
 
     const [error, setError] = useState<string | null>(null);
 
+    const [stale, setStale] = useState(false);
     const [retryAt, setRetryAt] = useState<number>();
 
     const [uncertain, setUncertain] = useState(false);
@@ -160,6 +128,7 @@ export function useStudio(userId: string) {
 
         setSession(null);
         setScript(null);
+        setStale(false);
         setPreview(null);
         setApproval(null);
         setProgress(null);
@@ -194,15 +163,9 @@ export function useStudio(userId: string) {
 
             release();
 
-            window.removeEventListener(
-                'auth:expired',
-                release,
-            );
+            window.removeEventListener('auth:expired', release);
 
-            window.removeEventListener(
-                'voice:clear',
-                release,
-            );
+            window.removeEventListener('voice:clear', release);
         };
     }, [api]);
 
@@ -234,41 +197,32 @@ export function useStudio(userId: string) {
                 }
 
                 try {
-                    await api.subscribe(
-                        controller.signal,
-                        (event) => {
-                            if (
-                                controller.signal.aborted ||
-                                !mountedRef.current
-                            ) {
-                                return;
+                    await api.subscribe(controller.signal, (event) => {
+                        if (controller.signal.aborted || !mountedRef.current) {
+                            return;
+                        }
+
+                        setStreamLost(false);
+
+                        if (taskRef.current?.operation === 'retry' && event.failure) return;
+                        setProgress(event.progress);
+
+                        setSession((current) => {
+                            if (!current || current.sessionId !== event.sessionId) {
+                                return current;
                             }
 
-                            setStreamLost(false);
+                            return {
+                                ...current,
 
-                            setProgress(event.progress);
+                                status: event.status,
 
-                            setSession((current) => {
-                                if (
-                                    !current ||
-                                    current.sessionId !==
-                                    event.sessionId
-                                ) {
-                                    return current;
-                                }
+                                progress: event.progress,
 
-                                return {
-                                    ...current,
-
-                                    status: event.status,
-
-                                    progress: event.progress,
-
-                                    failure: event.failure,
-                                };
-                            });
-                        },
-                    );
+                                failure: event.failure,
+                            };
+                        });
+                    });
                 } catch (cause) {
                     if (controller.signal.aborted) {
                         return;
@@ -276,20 +230,14 @@ export function useStudio(userId: string) {
 
                     if (
                         isMissingSession(cause) ||
-                        (
-                            cause instanceof ApiError &&
-                            cause.status === 401
-                        )
+                        (cause instanceof ApiError && cause.status === 401)
                     ) {
                         break;
                     }
                 }
             }
 
-            if (
-                !controller.signal.aborted &&
-                mountedRef.current
-            ) {
+            if (!controller.signal.aborted && mountedRef.current) {
                 setStreamLost(true);
             }
         }
@@ -304,28 +252,19 @@ export function useStudio(userId: string) {
         });
 
         void queryClient.invalidateQueries({
-            queryKey: [
-                ...audioKeys.owner(userId),
-                'dictionaries',
-            ],
+            queryKey: [...audioKeys.owner(userId), 'dictionaries'],
 
             refetchType: 'none',
         });
 
         void queryClient.invalidateQueries({
-            queryKey: [
-                ...audioKeys.owner(userId),
-                'entries',
-            ],
+            queryKey: [...audioKeys.owner(userId), 'entries'],
 
             refetchType: 'none',
         });
     }
 
-    function advanceAudioRevision(
-        revision: number,
-        affectedSentenceIds: string[],
-    ) {
+    function advanceAudioRevision(revision: number, affectedSentenceIds: string[]) {
         setClipRevisions((previous) => {
             const next = { ...previous };
 
@@ -353,29 +292,19 @@ export function useStudio(userId: string) {
         invalidateDictionaryResources();
     }
 
-    function acceptProposal(
-        result: CorrectionProposal,
-    ) {
+    function acceptProposal(result: CorrectionProposal) {
         if (
             !correction ||
             result.sessionId !== session?.sessionId ||
-            result.confirmationId !==
-            correction.preview.confirmationId ||
-            result.audioRevision !==
-            correction.preview.audioRevision
+            result.confirmationId !== correction.preview.confirmationId ||
+            result.audioRevision !== correction.preview.audioRevision
         ) {
             throw new Error('Unexpected correction proposal');
         }
 
-        const expected = new Set(
-            correction.preview.selectedWords.map(
-                (word) => word.wordId,
-            ),
-        );
+        const expected = new Set(correction.preview.selectedWords.map((word) => word.wordId));
 
-        const returned = new Set(
-            result.corrections.map((item) => item.wordId),
-        );
+        const returned = new Set(result.corrections.map((item) => item.wordId));
 
         if (
             expected.size !== returned.size ||
@@ -399,11 +328,11 @@ export function useStudio(userId: string) {
         setSession((current) =>
             current
                 ? {
-                    ...current,
-                    status: 'reviewing',
-                    currentStep: null,
-                    failure: null,
-                }
+                      ...current,
+                      status: 'reviewing',
+                      currentStep: null,
+                      failure: null,
+                  }
                 : current,
         );
 
@@ -414,58 +343,43 @@ export function useStudio(userId: string) {
         setUncertain(false);
     }
 
-    function acceptAppliedCorrection(
-        result: AppliedCorrection,
-    ) {
+    function acceptAppliedCorrection(result: AppliedCorrection) {
         if (
             !correction ||
             result.sessionId !== session?.sessionId ||
-            result.confirmationId !==
-            correction.preview.confirmationId ||
-            result.audioRevision !==
-            correction.preview.audioRevision + 1
+            result.confirmationId !== correction.preview.confirmationId ||
+            result.audioRevision !== correction.preview.audioRevision + 1
         ) {
             throw new Error('Unexpected correction revision');
         }
 
-        const expected = new Set(
-            correction.preview.affectedSentenceIds,
-        );
+        const expected = new Set(correction.preview.affectedSentenceIds);
 
-        const returned = new Set(
-            result.affectedSentenceIds,
-        );
+        const returned = new Set(result.affectedSentenceIds);
 
-        if (
-            expected.size !== returned.size ||
-            [...returned].some((id) => !expected.has(id))
-        ) {
+        if (expected.size !== returned.size || [...returned].some((id) => !expected.has(id))) {
             throw new Error('Unexpected sentence replacements');
         }
 
-        advanceAudioRevision(
-            result.audioRevision,
-            result.affectedSentenceIds,
-        );
+        advanceAudioRevision(result.audioRevision, result.affectedSentenceIds);
 
         setSession((current) =>
             current
                 ? {
-                    ...current,
+                      ...current,
 
-                    status: result.status,
+                      status: result.status,
 
-                    audioRevision: result.audioRevision,
+                      audioRevision: result.audioRevision,
 
-                    hasFinalAudio: true,
+                      hasFinalAudio: true,
 
-                    currentStep: null,
+                      currentStep: null,
 
-                    failure: null,
+                      failure: null,
 
-                    completedSentences:
-                        current.totalSentences,
-                }
+                      completedSentences: current.totalSentences,
+                  }
                 : current,
         );
 
@@ -477,12 +391,7 @@ export function useStudio(userId: string) {
     }
 
     async function synchronize(signal: AbortSignal) {
-        const latest = await api.current(
-            AbortSignal.any([
-                signal,
-                AbortSignal.timeout(15_000),
-            ]),
-        );
+        const latest = await api.current(AbortSignal.any([signal, AbortSignal.timeout(15_000)]));
 
         signal.throwIfAborted();
 
@@ -494,19 +403,13 @@ export function useStudio(userId: string) {
         ) {
             const knownCorrection =
                 correction?.proposal &&
-                latest.audioRevision ===
-                correction.preview.audioRevision + 1;
+                latest.audioRevision === correction.preview.audioRevision + 1;
 
             const affectedIds = knownCorrection
                 ? correction.preview.affectedSentenceIds
-                : script?.sentences.map(
-                    (sentence) => sentence.id,
-                ) ?? [];
+                : (script?.sentences.map((sentence) => sentence.id) ?? []);
 
-            advanceAudioRevision(
-                latest.audioRevision,
-                affectedIds,
-            );
+            advanceAudioRevision(latest.audioRevision, affectedIds);
         }
 
         setSession(latest);
@@ -516,12 +419,7 @@ export function useStudio(userId: string) {
         setUncertain(false);
 
         if (latest.failure?.retryAt) {
-            setRetryAt((previous) =>
-                Math.max(
-                    previous ?? 0,
-                    latest.failure?.retryAt ?? 0,
-                ),
-            );
+            setRetryAt((previous) => Math.max(previous ?? 0, latest.failure?.retryAt ?? 0));
         }
 
         if (latest.status === 'idle') {
@@ -533,35 +431,24 @@ export function useStudio(userId: string) {
         return latest;
     }
 
-    async function handleFailure(
-        cause: unknown,
-        task: PendingTask,
-    ) {
+    async function handleFailure(cause: unknown, task: PendingTask) {
         const { signal } = task.controller;
 
         if (signal.aborted || !mountedRef.current) {
             return;
         }
 
+        toast.error('تعذّر إكمال العملية', { description: 'راجع التفاصيل وحاول مجددًا.' });
+        if (cause instanceof ApiError && cause.code === 'SCRIPT_STALE') setStale(true);
         const message = getErrorMessage(cause);
 
         const failure =
-            cause instanceof ApiError
-                ? workflowFailureSchema.safeParse(
-                    cause.failure,
-                )
-                : null;
+            cause instanceof ApiError ? workflowFailureSchema.safeParse(cause.failure) : null;
 
-        setError(
-            failure?.success
-                ? failure.data.message
-                : message,
-        );
+        setError(failure?.success ? failure.data.message : message);
 
         if (cause instanceof ApiError && cause.retryAfter) {
-            setRetryAt(
-                Date.now() + cause.retryAfter * 1000,
-            );
+            setRetryAt(Date.now() + cause.retryAfter * 1000);
         }
 
         if (isMissingSession(cause)) {
@@ -583,6 +470,8 @@ export function useStudio(userId: string) {
 
         if (
             task.operation === 'generate' ||
+            task.operation === 'prepare' ||
+            task.operation === 'retake' ||
             task.operation === 'retry' ||
             task.operation === 'restore' ||
             task.operation === 'approve' ||
@@ -598,11 +487,7 @@ export function useStudio(userId: string) {
                 try {
                     const latest = await synchronize(signal);
 
-                    if (
-                        correction &&
-                        latest.audioRevision >
-                        correction.preview.audioRevision
-                    ) {
+                    if (correction && latest.audioRevision > correction.preview.audioRevision) {
                         return;
                     }
 
@@ -621,10 +506,7 @@ export function useStudio(userId: string) {
 
                     if (
                         task.operation === 'correction-apply' ||
-                        (
-                            task.operation === 'retry' &&
-                            correction?.proposal
-                        )
+                        (task.operation === 'retry' && correction?.proposal)
                     ) {
                         invalidateDictionaryResources();
                     }
@@ -638,9 +520,7 @@ export function useStudio(userId: string) {
                     if (isMissingSession(refreshError)) {
                         clearWorkflow();
 
-                        setError(
-                            getErrorMessage(refreshError),
-                        );
+                        setError(getErrorMessage(refreshError));
 
                         return;
                     }
@@ -687,10 +567,7 @@ export function useStudio(userId: string) {
         },
     });
 
-    function run(
-        name: Operation,
-        execute: StudioTask,
-    ) {
+    function run(name: Operation, execute: StudioTask) {
         if (lockedRef.current || !mountedRef.current) {
             return;
         }
@@ -698,6 +575,7 @@ export function useStudio(userId: string) {
         lockedRef.current = true;
 
         setOperation(name);
+        if (name === 'retry') setProgress(null);
 
         setError(null);
 
@@ -718,24 +596,15 @@ export function useStudio(userId: string) {
 
     function requestPreview(input: GenerationInput) {
         run('preview', async (signal) => {
-            const requestSignal = AbortSignal.any([
-                signal,
-                AbortSignal.timeout(20_000),
-            ]);
+            const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(20_000)]);
 
             if (!api.hasSession) {
-                const created = await api.create(
-                    input,
-                    requestSignal,
-                );
+                const created = await api.create(input, requestSignal);
 
                 setSession(created);
             }
 
-            const result = await api.preview(
-                input,
-                requestSignal,
-            );
+            const result = await api.preview(input, requestSignal);
 
             signal.throwIfAborted();
 
@@ -751,13 +620,7 @@ export function useStudio(userId: string) {
         const id = preview.confirmationId;
 
         run('dismiss', async (signal) => {
-            await api.dismiss(
-                id,
-                AbortSignal.any([
-                    signal,
-                    AbortSignal.timeout(15_000),
-                ]),
-            );
+            await api.dismiss(id, AbortSignal.any([signal, AbortSignal.timeout(15_000)]));
 
             signal.throwIfAborted();
 
@@ -772,14 +635,31 @@ export function useStudio(userId: string) {
 
         signal.throwIfAborted();
 
-        if (
-            result.status !== 'reviewing' ||
-            !result.hasFinalAudio
-        ) {
+        if (result.status !== 'reviewing' || !result.hasFinalAudio) {
             setUncertain(true);
         }
 
-        await synchronize(signal);
+        const latest = await synchronize(signal);
+        if (latest.hasFinalAudio) toast.success('التسجيل جاهز للاستماع.');
+    }
+
+    function acceptScript(next: PreparedScript) {
+        closeStream();
+        setScript(next);
+        setSession((current) =>
+            current
+                ? {
+                      ...current,
+                      status: 'prepared',
+                      failure: null,
+                      currentStep: null,
+                      totalSentences: next.sentences.length,
+                  }
+                : current,
+        );
+        setProgress(null);
+        if (next.preparationNotice) toast.info(next.preparationNotice);
+        else toast.success('النص جاهز للمراجعة');
     }
 
     function confirmGeneration() {
@@ -789,7 +669,7 @@ export function useStudio(userId: string) {
 
         const id = preview.confirmationId;
 
-        run('generate', async (signal) => {
+        run('prepare', async (signal) => {
             confirmationRef.current = id;
 
             setPreview(null);
@@ -802,10 +682,43 @@ export function useStudio(userId: string) {
 
             signal.throwIfAborted();
 
-            if (prepared.preparationNotice) toast.info(prepared.preparationNotice);
-            setScript(prepared);
+            acceptScript(prepared);
+        });
+    }
 
+    function refine(sections: DraftSections, prompt: string) {
+        if (!script?.scriptRevision || !prompt.trim() || uncertain) return;
+        const revision = script.scriptRevision;
+        run('refine', async (signal) => {
+            const next = await api.saveScript(revision, sections, { prompt }, signal);
+            signal.throwIfAborted();
+            setScript(next);
+            toast.success('تم تحديث التوجيهات. راجع النص قبل التوليد.');
+        });
+    }
+
+    function reviewAndGenerate(sections: DraftSections, voice: GenerationInput['voice']) {
+        if (!script?.scriptRevision || session?.status !== 'prepared' || uncertain) return;
+        const revision = script.scriptRevision;
+        run('generate', async (signal) => {
+            const saved = await api.saveScript(revision, sections, { voice }, signal);
+            signal.throwIfAborted();
+            setScript(saved);
+            setProgress(null);
+            openStream();
             await generateAudio(signal);
+        });
+    }
+
+    function retake(sentenceId: string, taggedText: string) {
+        if (session?.status !== 'reviewing' || session.failure || correction || uncertain) return;
+        run('retake', async (signal) => {
+            const saved = await api.retake(sentenceId, taggedText, session.audioRevision, signal);
+            signal.throwIfAborted();
+            setScript(saved);
+            advanceAudioRevision(saved.audioRevision, [sentenceId]);
+            setSession({ ...session, audioRevision: saved.audioRevision });
+            toast.success('تم تحديث الجملة والتسجيل الكامل.');
         });
     }
 
@@ -816,28 +729,16 @@ export function useStudio(userId: string) {
             !failure ||
             failure.recovery === 'stop' ||
             uncertain ||
-            Math.max(
-                retryAt ?? 0,
-                failure.retryAt ?? 0,
-            ) > Date.now()
+            Math.max(retryAt ?? 0, failure.retryAt ?? 0) > Date.now()
         ) {
             return;
         }
 
-        if (
-            failure.recovery === 'auto' &&
-            !failure.retryable
-        ) {
+        if (failure.recovery === 'auto' && !failure.retryable) {
             return;
         }
 
-        if (
-            (
-                failure.recovery === 'review' ||
-                failure.recovery === 'fix'
-            ) &&
-            !usageChecked
-        ) {
+        if ((failure.recovery === 'review' || failure.recovery === 'fix') && !usageChecked) {
             return;
         }
 
@@ -846,8 +747,7 @@ export function useStudio(userId: string) {
 
             const result = await api.retry(
                 failure.id,
-                failure.recovery === 'review' &&
-                usageChecked,
+                failure.recovery === 'review' && usageChecked,
                 signal,
             );
 
@@ -870,11 +770,7 @@ export function useStudio(userId: string) {
             }
 
             if ('sentences' in result) {
-                if (result.preparationNotice) toast.info(result.preparationNotice);
-                setScript(result);
-
-                await generateAudio(signal);
-
+                acceptScript(result);
                 return;
             }
 
@@ -895,65 +791,28 @@ export function useStudio(userId: string) {
     function restoreScript() {
         const id = confirmationRef.current;
 
-        if (
-            !id ||
-            !session ||
-            ![
-                'prepared',
-                'reviewing',
-                'approved',
-            ].includes(session.status)
-        ) {
+        if (!id || !session || !['prepared', 'reviewing', 'approved'].includes(session.status)) {
             return;
         }
 
         run('restore', async (signal) => {
             const latest = await synchronize(signal);
 
-            if (
-                ![
-                    'prepared',
-                    'reviewing',
-                    'approved',
-                ].includes(latest.status)
-            ) {
+            if (!['prepared', 'reviewing', 'approved'].includes(latest.status)) {
                 return;
             }
 
             // The backend returns the existing prepared
             // script for the same confirmed identifier.
-            const restored = await api.prepare(
-                id,
-                signal,
-            );
+            const restored = await api.prepare(id, signal);
 
             signal.throwIfAborted();
 
             setScript(restored);
+            setStale(false);
+            setError(null);
 
             await synchronize(signal);
-        });
-    }
-
-    function continueAudio() {
-        if (
-            session?.status !== 'prepared' ||
-            !script ||
-            uncertain
-        ) {
-            return;
-        }
-
-        run('generate', async (signal) => {
-            const latest = await synchronize(signal);
-
-            if (latest.status !== 'prepared') {
-                return;
-            }
-
-            openStream();
-
-            await generateAudio(signal);
         });
     }
 
@@ -982,11 +841,7 @@ export function useStudio(userId: string) {
     }
 
     function clearSelection() {
-        if (
-            lockedRef.current ||
-            correction ||
-            uncertain
-        ) {
+        if (lockedRef.current || correction || uncertain) {
             return;
         }
 
@@ -1017,10 +872,7 @@ export function useStudio(userId: string) {
             const result = await api.previewCorrection(
                 ids,
 
-                AbortSignal.any([
-                    signal,
-                    AbortSignal.timeout(20_000),
-                ]),
+                AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
             );
 
             signal.throwIfAborted();
@@ -1028,14 +880,9 @@ export function useStudio(userId: string) {
             if (
                 result.audioRevision !== revision ||
                 result.selectedWordCount !== ids.length ||
-                result.selectedWords.some(
-                    (word) => !ids.includes(word.wordId),
-                )
+                result.selectedWords.some((word) => !ids.includes(word.wordId))
             ) {
-                await api.dismissCorrection(
-                    result.confirmationId,
-                    signal,
-                );
+                await api.dismissCorrection(result.confirmationId, signal);
 
                 throw new Error('Stale correction selection');
             }
@@ -1047,11 +894,7 @@ export function useStudio(userId: string) {
     }
 
     function dismissCorrection() {
-        if (
-            !correction ||
-            session?.status !== 'reviewing' ||
-            uncertain
-        ) {
+        if (!correction || session?.status !== 'reviewing' || uncertain) {
             return;
         }
 
@@ -1061,10 +904,7 @@ export function useStudio(userId: string) {
             await api.dismissCorrection(
                 id,
 
-                AbortSignal.any([
-                    signal,
-                    AbortSignal.timeout(15_000),
-                ]),
+                AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
             );
 
             signal.throwIfAborted();
@@ -1084,11 +924,11 @@ export function useStudio(userId: string) {
             setSession((current) =>
                 current
                     ? {
-                        ...current,
-                        status: 'reviewing',
-                        currentStep: null,
-                        failure: null,
-                    }
+                          ...current,
+                          status: 'reviewing',
+                          currentStep: null,
+                          failure: null,
+                      }
                     : current,
             );
 
@@ -1096,40 +936,35 @@ export function useStudio(userId: string) {
         });
     }
 
-    function confirmCorrection(
-        allowDictionaryCreation: boolean,
-    ) {
+    function confirmCorrection(allowDictionaryCreation: boolean) {
         if (
             !correction ||
             correction.proposal ||
             session?.status !== 'reviewing' ||
             session.failure ||
             uncertain ||
-            correction.preview.audioRevision !==
-            session.audioRevision
+            correction.preview.audioRevision !== session.audioRevision
         ) {
             return;
         }
 
         const { preview } = correction;
 
-        const needsDictionary =
-            preview.dictionary.requiresCreationConfirmation;
+        const needsDictionary = preview.dictionary.requiresCreationConfirmation;
 
         if (needsDictionary && !allowDictionaryCreation) {
             return;
         }
 
-        const consent =
-            needsDictionary && allowDictionaryCreation;
+        const consent = needsDictionary && allowDictionaryCreation;
 
         run('correction-confirm', async (signal) => {
             setCorrection((current) =>
                 current
                     ? {
-                        ...current,
-                        allowDictionaryCreation: consent,
-                    }
+                          ...current,
+                          allowDictionaryCreation: consent,
+                      }
                     : current,
             );
 
@@ -1163,8 +998,7 @@ export function useStudio(userId: string) {
             session?.status !== 'reviewing' ||
             session.failure ||
             uncertain ||
-            correction.preview.audioRevision !==
-            session.audioRevision
+            correction.preview.audioRevision !== session.audioRevision
         ) {
             return;
         }
@@ -1195,11 +1029,7 @@ export function useStudio(userId: string) {
     }
 
     function checkHistory() {
-        if (
-            !session ||
-            session.status !== 'approved' ||
-            uncertain
-        ) {
+        if (!session || session.status !== 'approved' || uncertain) {
             return;
         }
 
@@ -1209,10 +1039,7 @@ export function useStudio(userId: string) {
 
         run('history', async (signal) => {
             const latest = await api.current(
-                AbortSignal.any([
-                    signal,
-                    AbortSignal.timeout(15_000),
-                ]),
+                AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
                 true,
             );
 
@@ -1244,10 +1071,7 @@ export function useStudio(userId: string) {
                 history: latest.history,
             });
 
-            if (
-                latest.history.status === 'saved' ||
-                latest.history.status === 'removed'
-            ) {
+            if (latest.history.status === 'saved' || latest.history.status === 'removed') {
                 void queryClient.invalidateQueries({
                     queryKey: recordingKeys.owner(userId),
                 });
@@ -1263,19 +1087,14 @@ export function useStudio(userId: string) {
             session.failure ||
             selectedWordIds.length > 0 ||
             !session.hasFinalAudio ||
-            !['reviewing', 'approved'].includes(
-                session.status,
-            )
+            !['reviewing', 'approved'].includes(session.status)
         ) {
             return;
         }
 
         if (
             approval &&
-            (
-                !approval.history.canRetry ||
-                (approval.history.retryAt ?? 0) > Date.now()
-            )
+            (!approval.history.canRetry || (approval.history.retryAt ?? 0) > Date.now())
         ) {
             return;
         }
@@ -1289,21 +1108,14 @@ export function useStudio(userId: string) {
                 latest.audioRevision !== revision ||
                 !latest.hasFinalAudio ||
                 latest.failure ||
-                !['reviewing', 'approved'].includes(
-                    latest.status,
-                )
+                !['reviewing', 'approved'].includes(latest.status)
             ) {
-                setError(
-                    'تغيّرت نسخة التسجيل. راجع النسخة الحالية قبل اعتمادها.',
-                );
+                setError('تغيّرت نسخة التسجيل. راجع النسخة الحالية قبل اعتمادها.');
 
                 return;
             }
 
-            if (
-                latest.status === 'approved' &&
-                !approval
-            ) {
+            if (latest.status === 'approved' && !approval) {
                 setApproval(null);
 
                 return;
@@ -1311,11 +1123,7 @@ export function useStudio(userId: string) {
 
             setApproval(null);
 
-            const result = await api.approve(
-                revision,
-                title,
-                signal,
-            );
+            const result = await api.approve(revision, title, signal);
 
             signal.throwIfAborted();
 
@@ -1338,11 +1146,7 @@ export function useStudio(userId: string) {
     }
 
     function download() {
-        if (
-            session?.status !== 'approved' ||
-            !session.hasFinalAudio ||
-            uncertain
-        ) {
+        if (session?.status !== 'approved' || !session.hasFinalAudio || uncertain) {
             return;
         }
 
@@ -1351,13 +1155,8 @@ export function useStudio(userId: string) {
         run('download', async (signal) => {
             const latest = await synchronize(signal);
 
-            if (
-                latest.status !== 'approved' ||
-                latest.audioRevision !== revision
-            ) {
-                setError(
-                    'تغيّرت حالة التسجيل. راجع النسخة الحالية.',
-                );
+            if (latest.status !== 'approved' || latest.audioRevision !== revision) {
+                setError('تغيّرت حالة التسجيل. راجع النسخة الحالية.');
 
                 return;
             }
@@ -1391,23 +1190,14 @@ export function useStudio(userId: string) {
     }
 
     function discard(onSuccess?: () => void) {
-        if (
-            session?.status === 'processing' ||
-            session?.status === 'generated' ||
-            uncertain
-        ) {
+        if (session?.status === 'processing' || session?.status === 'generated' || uncertain) {
             return;
         }
 
         run('discard', async (signal) => {
             if (api.hasSession) {
                 try {
-                    await api.discard(
-                        AbortSignal.any([
-                            signal,
-                            AbortSignal.timeout(15_000),
-                        ]),
-                    );
+                    await api.discard(AbortSignal.any([signal, AbortSignal.timeout(15_000)]));
                 } catch (cause) {
                     if (!isMissingSession(cause)) {
                         throw cause;
@@ -1427,7 +1217,11 @@ export function useStudio(userId: string) {
 
     return {
         api,
-        session,
+        session: operation === 'retry' && session ? { ...session, failure: null } : session,
+        refine,
+        reviewAndGenerate,
+        retake,
+        stale,
         preview,
         script,
         approval,
@@ -1439,8 +1233,7 @@ export function useStudio(userId: string) {
         streamLost,
         downloaded,
 
-        isPending:
-            operation !== null || mutation.isPending,
+        isPending: operation !== null || mutation.isPending,
 
         requestPreview,
         dismissPreview,
@@ -1448,7 +1241,7 @@ export function useStudio(userId: string) {
         refresh,
         retry,
         restoreScript,
-        continueAudio,
+
         approve,
         checkHistory,
         download,
@@ -1474,6 +1267,4 @@ export function useStudio(userId: string) {
     };
 }
 
-export type StudioController = ReturnType<
-    typeof useStudio
->;
+export type StudioController = ReturnType<typeof useStudio>;

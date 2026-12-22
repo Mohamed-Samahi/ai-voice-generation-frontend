@@ -41,7 +41,7 @@ export default function AccountEntryPage() {
 
   return (
     <main
-      className="section-mint flex min-h-dvh items-center justify-center"
+      className="section-sand flex min-h-dvh items-center justify-center"
       role="status"
     >
       جارٍ فتح الاستوديو...

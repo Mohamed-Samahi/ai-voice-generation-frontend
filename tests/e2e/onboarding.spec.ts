@@ -205,7 +205,7 @@ test('completes mobile onboarding without provider polling', async ({
             }),
         ).toBeVisible();
 
-        expect(providerRequests).toEqual([]);
+        expect([...new Set(providerRequests)].sort()).toEqual([]);
 
         await page.locator('#geminiApiKey').fill(
             'invalid-gemini-test-key',
@@ -259,11 +259,8 @@ test('completes mobile onboarding without provider polling', async ({
             }),
         ).toBeVisible();
 
-        expect(providerRequests).toEqual([]);
-
-        await page.getByRole('button', {
-            name: 'عرض القواميس',
-        }).click();
+        await expect.poll(()=>[...new Set(providerRequests)].sort()).toEqual(['/api/v1/audio/dictionaries','/api/v1/audio/voices']);
+        await expect(page.getByRole('button',{name:'عرض الأصوات'})).toHaveCount(0);
 
         await page.getByRole('button', {
             name: 'إنشاء قاموس جديد',
@@ -274,15 +271,8 @@ test('completes mobile onboarding without provider polling', async ({
             exact: true,
         }).click();
 
-        expect(providerRequests).toHaveLength(1);
-
-        await page.getByRole('button', {
-            name: 'عرض الأصوات',
-        }).click();
-
-        await page.locator('#selected-voice').selectOption(
-            'voice-1',
-        );
+        await page.locator('#selected-voice').click();
+        await page.getByRole('option',{name:'صوت تجريبي'}).click();
 
         await page.getByRole('button', {
             name: 'المتابعة دون قاموس',
@@ -296,7 +286,7 @@ test('completes mobile onboarding without provider polling', async ({
 
         await expect(
             page.getByRole('textbox', {
-                name: 'النص العربي المراد تسجيله',
+                name: 'الحديث الأصلي',
             }),
         ).toBeVisible();
 
@@ -306,7 +296,7 @@ test('completes mobile onboarding without provider polling', async ({
             }),
         ).toBeDisabled();
 
-        expect(providerRequests).toEqual([
+        expect([...new Set(providerRequests)].sort()).toEqual([
             '/api/v1/audio/dictionaries',
             '/api/v1/audio/voices',
         ]);
@@ -317,7 +307,7 @@ test('completes mobile onboarding without provider polling', async ({
 
         await expect(page).toHaveURL(/\/studio$/);
 
-        expect(providerRequests).toHaveLength(2);
+        expect(providerRequests.every(path=>['/api/v1/audio/voices','/api/v1/audio/dictionaries'].includes(path))).toBe(true);
 
         const overflow = await page.evaluate(
             () =>

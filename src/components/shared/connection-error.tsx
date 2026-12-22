@@ -33,7 +33,7 @@ export function ConnectionError({
     });
 
     return (
-        <main className="section-mint flex min-h-dvh items-center">
+        <main className="section-sand flex min-h-dvh items-center">
             <div className="app-container">
                 <section className="app-panel shadow-surface mx-auto flex max-w-md flex-col items-center gap-5 bg-white text-center">
                     <WifiOff

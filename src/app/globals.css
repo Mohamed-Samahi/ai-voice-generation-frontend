@@ -7,6 +7,7 @@
 @import "../styles/navigation.css";
 @import "../styles/studio.css";
 
+@import "../styles/refinement.css";
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -264,46 +265,8 @@
   .app-panel {
     @apply min-w-0 rounded-2xl p-4;
     @apply sm:rounded-3xl sm:p-6;
-    @apply lg:rounded-[32px] lg:p-8;
+    @apply lg:rounded-2xl lg:p-8;
   }
-}
-
-/* Application notifications */
-
-html[dir='rtl'] [data-sonner-toaster] {
-  font-family: var(--font-ibm-plex-arabic), Arial, sans-serif;
-
-  --success-bg: var(--color-primary-50);
-  --success-border: var(--color-primary-100);
-  --success-text: var(--color-primary-700);
-
-  --info-bg: var(--background);
-  --info-border: var(--color-primary-100);
-  --info-text: var(--color-primary-700);
-
-  --warning-bg: var(--color-secondary-100);
-  --warning-border: var(--color-secondary-500);
-  --warning-text: var(--color-secondary-700);
-
-  --error-bg: #fef2f2;
-  --error-border: #fecaca;
-  --error-text: var(--destructive);
-}
-
-html[dir='rtl'] [data-sonner-toast] {
-  text-align: start;
-  line-height: 1.8;
-  font-size: 0.9375rem;
-  font-weight: 500;
-}
-
-html[dir='rtl'] [data-sonner-toast] [data-title] {
-  font-weight: 600;
-}
-
-html[dir='rtl'] [data-sonner-toast] [data-description] {
-  font-weight: 400;
-  line-height: 1.8;
 }
 
 @layer components {
@@ -345,7 +308,7 @@ html[dir='rtl'] [data-sonner-toast] [data-description] {
 
   .settings-grid {
     @apply grid min-w-0 grid-cols-1 items-start gap-5;
-    @apply md:gap-6 xl:grid-cols-2;
+    @apply md:gap-5;
   }
 
   .settings-panel :is(input, select, textarea) {

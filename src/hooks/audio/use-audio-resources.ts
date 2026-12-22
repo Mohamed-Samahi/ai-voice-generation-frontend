@@ -23,10 +23,10 @@ export function useVoices(
 
         queryFn: ({ signal }) => getVoices(userId, signal),
 
-        enabled: false,
+        enabled: settings.onboarding.elevenLabsConfigured,
 
         staleTime: 5 * 60_000,
-        gcTime: 0,
+        gcTime: 300_000,
         retry: false,
     });
 }
@@ -43,10 +43,10 @@ export function useDictionaries(
 
         queryFn: ({ signal }) => getDictionaries(userId, signal),
 
-        enabled: false,
+        enabled: settings.onboarding.elevenLabsConfigured,
 
         staleTime: 5 * 60_000,
-        gcTime: 0,
+        gcTime: 300_000,
         retry: false,
     });
 }
