@@ -22,10 +22,10 @@ import {
     correctionConfirmationSchema,
     correctionPreviewSchema,
     correctionProposalSchema,
-    correctionReferenceSchema,
+    correctionApplicationSchema,
     correctionSelectionSchema,
     type CorrectionConfirmation,
-    type CorrectionReference,
+    type CorrectionApplication,
 } from '@/features/corrections/correction.schema';
 
 const CURRENT = '/sessions/current';
@@ -356,8 +356,8 @@ export class StudioApi {
         return correctionProposalSchema.parse(data);
     }
 
-    async applyCorrection(input: CorrectionReference, signal: AbortSignal) {
-        const body = correctionReferenceSchema.parse(input);
+    async applyCorrection(input: CorrectionApplication, signal: AbortSignal) {
+        const body = correctionApplicationSchema.parse(input);
 
         const data = await apiJson(`${CURRENT}/corrections/apply`, {
             method: 'POST',

@@ -21,6 +21,19 @@ export const correctionReferenceSchema = z.strictObject({
     audioRevision: z.number().int().positive(),
 });
 
+const pronunciation = z.string().trim().min(1).max(128);
+const editSchema = z.union([
+    z.strictObject({ wordId: wordIdSchema, alias: pronunciation }),
+    z.strictObject({ wordId: wordIdSchema, waqf: pronunciation, wasl: pronunciation }),
+]);
+
+export const correctionApplicationSchema = correctionReferenceSchema.extend({
+    edits: z.array(editSchema).min(1).max(MAX_CORRECTION_WORDS).optional(),
+});
+
+export type PronunciationEdit = z.infer<typeof editSchema>;
+export type CorrectionApplication = z.infer<typeof correctionApplicationSchema>;
+
 export const correctionConfirmationSchema =
     correctionReferenceSchema.extend({
         allowDictionaryCreation: z.boolean(),

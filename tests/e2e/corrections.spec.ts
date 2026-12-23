@@ -507,6 +507,10 @@ test('corrects five words across two of eighteen sentences', async ({
                     expect(body).toEqual({
                         confirmationId: correctionId,
                         audioRevision: 1,
+                        edits: [
+                            { wordId: 'w0', waqf: 'عَلَمْ', wasl: 'Alamun' },
+                            { wordId: 'w1', alias: 'Ilmun' },
+                        ],
                     });
 
                     revision = 2;
@@ -679,7 +683,18 @@ test('corrects five words across two of eighteen sentences', async ({
 
         expect(generationRequests).toBe(1);
 
-        await page.locator('#proposal-reviewed').click();
+        const reviewed = page.locator('#proposal-reviewed');
+        const alias = page.locator('#pronunciation-w1-alias');
+        await reviewed.click();
+        await alias.fill('');
+        await expect(reviewed).not.toBeChecked();
+        await expect(reviewed).toBeDisabled();
+        await expect(alias).toHaveAttribute('aria-invalid', 'true');
+        await alias.fill('Ilmun');
+        await expect(page.locator('#pronunciation-w4-alias')).toHaveValue('Ilmun');
+        await page.locator('#pronunciation-w0-wasl').fill('Alamun');
+        await reviewed.click();
+        expect(proposals).toBe(1);
 
         await page.getByRole('button', {
             name: 'تصحيح وإعادة التوليد',

@@ -6,6 +6,9 @@ import { useState } from 'react';
 import { AudioLines, BookOpen, Sparkles } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { FieldError, fieldProps } from '@/components/shared/field-error';
+import type { PronunciationCorrection, PronunciationEdit } from './correction.schema';
 
 import { Checkbox } from '@/components/ui/checkbox';
 
@@ -19,6 +22,52 @@ import {
 
 import type { StudioController } from '@/hooks/studio/use-studio';
 
+type PronunciationField = 'alias' | 'waqf' | 'wasl';
+type Draft = Partial<Record<PronunciationField, string>>;
+
+function pronunciationError(value: string) {
+    const text = value.trim();
+    if (!text) return 'أدخل النطق المقترح.';
+    if (text.length > 128 || text.split(' ').length > 5) return 'الحد الأقصى ٥ كلمات و١٢٨ حرفًا.';
+    if (
+        !/^[\p{Script=Arabic}\p{Script=Latin}\p{M}ʿʾˤ '’.-]+$/u.test(text) ||
+        !/\p{L}/u.test(text) || /[\p{N}\p{C}]| {2,}|\.{2,}|^\.|\.$/u.test(text)
+    ) return 'اكتب النطق بالعربية أو بالحروف اللاتينية دون أرقام أو توجيهات.';
+}
+
+function review(item: PronunciationCorrection, drafts: Map<string, Draft>) {
+    const key = item.originalWord.normalize('NFC');
+    const draft = drafts.get(key);
+    const { wordId } = item;
+    const errors: Draft = {};
+    let edit: PronunciationEdit | undefined;
+    const fields: { name: PronunciationField; label: string; value: string }[] = [];
+    if (item.type === 'general') {
+        const value = draft?.alias ?? item.alias;
+        const alias = value.trim();
+        fields.push({ name: 'alias', label: 'النطق المقترح', value });
+        errors.alias = pronunciationError(value);
+        if (alias.normalize('NFC') === key) errors.alias = 'اختر نطقًا مختلفًا عن الكلمة الأصلية.';
+        if (alias !== item.alias) edit = { wordId, alias };
+    } else {
+        const stop = draft?.waqf ?? item.waqf;
+        const join = draft?.wasl ?? item.wasl;
+        fields.push(
+            { name: 'waqf', label: 'نطق الوقف', value: stop },
+            { name: 'wasl', label: 'نطق الوصل', value: join },
+        );
+        const waqf = stop.trim();
+        const wasl = join.trim();
+        errors.waqf = pronunciationError(stop);
+        errors.wasl = pronunciationError(join);
+        if (waqf && waqf.normalize('NFC') === wasl.normalize('NFC')) {
+            errors.wasl = 'يجب أن يختلف نطق الوصل عن نطق الوقف.';
+        }
+        if (waqf !== item.waqf || wasl !== item.wasl) edit = { wordId, waqf, wasl };
+    }
+    return { item, key, fields, errors, edit };
+}
+
 interface CorrectionDialogProps {
     studio: StudioController;
 }
@@ -29,6 +78,7 @@ export function CorrectionDialog({ studio }: CorrectionDialogProps) {
     const [consent, setConsent] = useState(round?.allowDictionaryCreation ?? false);
 
     const [reviewed, setReviewed] = useState(false);
+    const [drafts, setDrafts] = useState(() => new Map<string, Draft>());
 
     if (!round) {
         return null;
@@ -42,7 +92,23 @@ export function CorrectionDialog({ studio }: CorrectionDialogProps) {
 
     const canConfirm = !busy && !studio.uncertain && (!requiresCreation || consent);
 
-    const canApply = !busy && !studio.uncertain && reviewed;
+    const rows = proposal?.corrections.map(item => review(item, drafts)) ?? [];
+    const edits = new Map<string, PronunciationEdit>();
+    for (const row of rows) {
+        if (row.edit && !edits.has(row.key)) edits.set(row.key, row.edit);
+    }
+    const invalid = rows.some(row => Object.values(row.errors).some(Boolean));
+    const canApply = !busy && !studio.uncertain && reviewed && !invalid;
+
+    function update(key: string, field?: PronunciationField, value = '') {
+        setReviewed(false);
+        setDrafts(previous => {
+            const next = new Map(previous);
+            if (field) next.set(key, { ...previous.get(key), [field]: value });
+            else next.delete(key);
+            return next;
+        });
+    }
 
     return (
         <Dialog
@@ -139,7 +205,11 @@ export function CorrectionDialog({ studio }: CorrectionDialogProps) {
                             <strong>{proposal.pronunciationRuleCount}</strong>
                         </div>
 
-                        {proposal.corrections.map((item) => {
+                        <p className="text-muted-foreground text-sm leading-7">
+                            يمكنك تعديل النطق قبل التطبيق. يسري التعديل على المواضع المحددة للكلمة نفسها بالتشكيل نفسه.
+                        </p>
+
+                        {rows.map(({ item, key, fields, errors }) => {
                             const target = preview.selectedWords.find(
                                 (word) => word.wordId === item.wordId,
                             );
@@ -171,32 +241,39 @@ export function CorrectionDialog({ studio }: CorrectionDialogProps) {
                                         <p className="correction-arabic">{item.originalWord}</p>
                                     </div>
 
-                                    {item.type === 'contextual' ? (
-                                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                            <div className="bg-primary-50 rounded-xl p-3">
-                                                <p className="text-sm">نطق الوقف</p>
-
-                                                <p dir="auto" className="correction-arabic">
-                                                    {item.waqf}
-                                                </p>
-                                            </div>
-
-                                            <div className="bg-primary-50 rounded-xl p-3">
-                                                <p className="text-sm">نطق الوصل</p>
-
-                                                <p dir="auto" className="correction-arabic">
-                                                    {item.wasl}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div className="bg-primary-50 rounded-xl p-3">
-                                            <p className="text-sm">النطق المقترح</p>
-
-                                            <p dir="auto" className="correction-arabic">
-                                                {item.alias}
-                                            </p>
-                                        </div>
+                                    <div className={item.type === 'contextual'
+                                        ? 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+                                        : undefined}>
+                                        {fields.map(({ name, label, value }) => {
+                                            const id = `pronunciation-${item.wordId}-${name}`;
+                                            return (
+                                                <div key={name} className="bg-primary-50 min-w-0 space-y-2 rounded-xl p-3">
+                                                    <label className="text-sm" htmlFor={id}>{label}</label>
+                                                    <Input
+                                                        id={id}
+                                                        dir="auto"
+                                                        className="correction-arabic h-12 bg-white"
+                                                        value={value}
+                                                        disabled={busy || studio.uncertain}
+                                                        autoComplete="off"
+                                                        spellCheck={false}
+                                                        {...fieldProps(id, errors[name])}
+                                                        onChange={event => update(key, name, event.target.value)}
+                                                    />
+                                                    <FieldError id={id} message={errors[name]} />
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                    {drafts.has(key) && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            disabled={busy || studio.uncertain}
+                                            onClick={() => update(key)}
+                                        >
+                                            استعادة الاقتراح
+                                        </Button>
                                     )}
                                 </article>
                             );
@@ -250,7 +327,7 @@ export function CorrectionDialog({ studio }: CorrectionDialogProps) {
                         <Checkbox
                             id="proposal-reviewed"
                             checked={reviewed}
-                            disabled={busy}
+                            disabled={busy || invalid || studio.uncertain}
                             className="mt-1"
                             onCheckedChange={(value) => setReviewed(value === true)}
                         />
@@ -282,7 +359,7 @@ export function CorrectionDialog({ studio }: CorrectionDialogProps) {
                             className="min-h-12 w-full"
                             disabled={!canApply}
                             title="تطبيق التصحيحات وإعادة توليد الجمل المحددة"
-                            onClick={studio.applyCorrection}
+                            onClick={() => studio.applyCorrection([...edits.values()])}
                         >
                             <AudioLines aria-hidden="true" />
 

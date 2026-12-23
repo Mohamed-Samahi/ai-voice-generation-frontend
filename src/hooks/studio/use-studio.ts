@@ -13,6 +13,7 @@ import type {
     AppliedCorrection,
     CorrectionProposal,
     CorrectionRound,
+    PronunciationEdit,
 } from '@/features/corrections/correction.schema';
 
 import { toast } from '@/components/ui/toast';
@@ -1047,7 +1048,7 @@ export function useStudio(userId: string) {
         });
     }
 
-    function applyCorrection() {
+    function applyCorrection(edits?: PronunciationEdit[]) {
         if (
             !correction?.proposal ||
             session?.status !== 'reviewing' ||
@@ -1070,6 +1071,7 @@ export function useStudio(userId: string) {
                     confirmationId: preview.confirmationId,
 
                     audioRevision: preview.audioRevision,
+                    ...(edits?.length ? { edits } : {}),
                 },
 
                 signal,

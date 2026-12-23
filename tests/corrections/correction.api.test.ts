@@ -77,6 +77,19 @@ afterEach(() => {
 });
 
 describe('Correction API', () => {
+    it('sends reviewed pronunciations only on apply', async () => {
+        const { api, signal, fetchMock } = await setup();
+        fetchMock.mockResolvedValueOnce(Response.json(applied));
+        const edits = [
+            { wordId: 'w0', alias: 'عَلَمْ' },
+            { wordId: 'w1', waqf: 'Ilm', wasl: 'Ilmun' },
+        ];
+        await api.applyCorrection({ confirmationId, audioRevision: 1, edits }, signal);
+        expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+            confirmationId, audioRevision: 1, edits,
+        });
+    });
+
     it('deduplicates word IDs before sending preview', async () => {
         const { api, signal, fetchMock } = await setup();
 
