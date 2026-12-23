@@ -107,7 +107,7 @@ export function ScriptEditor({
                 </p>
                 <textarea
                     id="narration-hadeeth"
-                    className="studio-editor studio-matn"
+                    className="studio-editor studio-matn mb-0"
                     dir="rtl"
                     lang="ar"
                     required
@@ -139,7 +139,7 @@ export function ScriptEditor({
                     title="النص الذي يُقرأ بعد الحديث"
                     {...fieldProps('narration-text', textError, 'script-counter')}
                     placeholder="أضف الشرح أو الخاطرة هنا..."
-                    className="studio-editor"
+                    className="studio-editor mb-0"
                     onChange={(event) => onChange({ ...input, text: event.target.value })}
                 />
                 <FieldError id="narration-text" message={textError} />
