@@ -4,15 +4,10 @@
      */
 
     .app-navigation {
-        position: fixed;
-
-        inset-inline: 0;
-
-        bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-
         z-index: 40;
 
         width: min(calc(100% - 2rem), 24rem);
+        height: fit-content;
 
         margin-inline: auto;
 
@@ -39,6 +34,8 @@
 
     @media (width >=64rem) {
         .app-navigation {
+            inset-inline: 0;
+
             position: sticky;
 
             inset-inline: auto;

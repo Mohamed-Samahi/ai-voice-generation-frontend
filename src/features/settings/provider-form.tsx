@@ -134,12 +134,12 @@ export function ProviderForm({ provider, editor, onSaved, onboarding = false }: 
                         <span>تم الربط بنجاح</span>
                     </div>
 
-                    <bdi dir="ltr" className="font-mono">
+                    <bdi dir="ltr" className="pe-7 font-mono">
                         {savedKey}
                     </bdi>
 
                     {verification && (
-                        <p className="text-sm">
+                        <p className="ps-7 text-sm">
                             آخر تحقق{' '}
                             <time dateTime={verification}>
                                 {new Intl.DateTimeFormat('ar-EG', {

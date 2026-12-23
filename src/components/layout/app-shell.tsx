@@ -35,20 +35,13 @@ export function AppShell({ children, expiresAt }: AppShellProps) {
                 الانتقال إلى المحتوى الرئيسي
             </a>
 
-            <header className="brand-header">
-                <div className="app-container flex items-center justify-between py-3">
-                    <span className="flex items-center gap-2 text-lg font-bold">
-                        <span className="grid size-10 place-items-center rounded-xl bg-pine text-white">
-                            <AudioLines aria-hidden />
-                        </span>
-                        صوت الحديث
-                    </span>
-                    <BookOpen className="size-6 text-bronze" aria-hidden />
-                </div>
+            <header className="lg:hidden mt-4 sticky top-4 z-100000">
+                <AppNavigation />
             </header>
             <div className="app-container flex min-h-[calc(100dvh-4rem)] gap-6 py-6 lg:gap-10 lg:py-10">
-                <AppNavigation />
-
+                <div className='hidden lg:block'>
+                    <AppNavigation />
+                </div>
                 <main id="main-content" className="app-workspace w-full">
                     {children}
                 </main>

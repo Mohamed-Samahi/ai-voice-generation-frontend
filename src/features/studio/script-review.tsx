@@ -179,15 +179,15 @@ export function ScriptReview({
                 </div>
             )}
             <div className="studio-actions">
+                <Button variant="outline" disabled={pending} onClick={onBack}>
+                    السابق
+                </Button>
                 <Button
                     disabled={pending || !draft.hadeeth.trim() || unvocalized}
                     onClick={() => studio.reviewAndGenerate(draft, voice)}
                 >
                     <AudioLines />
                     توليد التسجيل الصوتي
-                </Button>
-                <Button variant="outline" disabled={pending} onClick={onBack}>
-                    السابق
                 </Button>
             </div>
         </section>

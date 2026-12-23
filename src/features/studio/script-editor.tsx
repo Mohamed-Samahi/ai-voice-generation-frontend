@@ -101,10 +101,10 @@ export function ScriptEditor({
                 <label className="font-semibold" htmlFor="narration-hadeeth">
                     الحديث الأصلي
                 </label>
-                <p id="hadeeth-hint" className="text-muted-foreground text-sm leading-7">
+                {/* <p id="hadeeth-hint" className="text-muted-foreground text-sm leading-7">
                     ألصق الحديث بتشكيله الأصلي. لا حاجة لعلامات الاقتباس. يُقرأ السند والمتن معًا.
                     راجع الحديث بعد استبعاد الترجمة والتخريج.
-                </p>
+                </p> */}
                 <textarea
                     id="narration-hadeeth"
                     className="studio-editor studio-matn mb-0"
