@@ -1,4 +1,5 @@
 'use client';
+import { fieldMessage } from '@/components/shared/field-error';
 import { Spinner } from '@/components/ui/spinner';
 import { VoiceRange } from '@/components/shared/voice-controls';
 
@@ -26,6 +27,8 @@ export function RecordingPreferences({ editor }: RecordingPreferencesProps) {
     );
 
     const error = editor.errorFor('preferences');
+    const stabilityError = fieldMessage(error, 'voiceSettings.stability');
+    const similarityError = fieldMessage(error, 'voiceSettings.similarity_boost');
 
     const changed =
         stability !== Math.round(settings.voiceSettings.stability * 100) ||
@@ -61,16 +64,18 @@ export function RecordingPreferences({ editor }: RecordingPreferencesProps) {
             <VoiceRange
                 label="ثبات الصوت"
                 value={stability}
-                onChange={setStability}
+                error={stabilityError}
+                onChange={(value) => { setStability(value); if (stabilityError) editor.resetError(); }}
                 hint="القيم الأعلى تزيد ثبات الأداء، والأقل تسمح بتنوّع النبرة."
             />
             <VoiceRange
                 label="التشابه مع الصوت الأصلي"
                 value={similarity}
-                onChange={setSimilarity}
+                error={similarityError}
+                onChange={(value) => { setSimilarity(value); if (similarityError) editor.resetError(); }}
                 hint="تحدّد مدى الحفاظ على خصائص الصوت الأصلي."
             />
-            {error && (
+            {error && !stabilityError && !similarityError && (
                 <p role="alert" className="settings-error">
                     {getErrorMessage(error)}
                 </p>

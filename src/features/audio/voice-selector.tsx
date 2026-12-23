@@ -1,4 +1,5 @@
 'use client';
+import { fieldMessage } from '@/components/shared/field-error';
 import {Spinner} from '@/components/ui/spinner';
 import { ResourceSelect } from '@/components/shared/voice-controls';
 
@@ -43,6 +44,7 @@ export function VoiceSelector({
     );
 
     const error = editor.errorFor('voice');
+    const message = fieldMessage(error, 'selectedVoiceId') ?? (error ? getErrorMessage(error) : undefined);
 
     const currentVoice = voices.data?.voices.find(
         (voice) => voice.id === selected,
@@ -129,7 +131,7 @@ export function VoiceSelector({
                                 الصوت
                             </label>
 
-                            <ResourceSelect id="selected-voice" value={selected} disabled={editor.isPending} onChange={value=>{setSelected(value);editor.resetError()}} placeholder="اختر صوتًا" options={voices.data.voices}/>
+                            <ResourceSelect id="selected-voice" error={message} value={selected} disabled={editor.isPending} onChange={value=>{setSelected(value);editor.resetError()}} placeholder="اختر صوتًا" options={voices.data.voices}/>
 
                             {currentVoice && previewUrl && (
                                 <audio
@@ -147,7 +149,7 @@ export function VoiceSelector({
                 </>
             )}
 
-            {error && (
+            {error && (!voices.data?.voices.length || voices.isError) && (
                 <p role="alert" className="settings-error">
                     {getErrorMessage(error)}
                 </p>

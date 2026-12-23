@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldError, fieldProps } from '@/components/shared/field-error';
 import { useMemo, useRef, useState } from 'react';
 
 import { CheckCircle2, Download, Headphones, RefreshCw } from 'lucide-react';
@@ -36,6 +37,7 @@ interface RecordingReviewProps {
 
 export function RecordingReview({ initialTitle = '', studio, onSettings }: RecordingReviewProps) {
     const [title, setTitle] = useState(initialTitle);
+    const titleError = studio.fieldErrors?.recordingTitle;
 
     const playingRef = useRef<HTMLAudioElement | null>(null);
 
@@ -279,8 +281,13 @@ export function RecordingReview({ initialTitle = '', studio, onSettings }: Recor
                             maxLength={120}
                             placeholder="اتركه فارغًا لاستخدام العنوان التلقائي"
                             disabled={studio.isPending}
-                            onChange={(event) => setTitle(event.target.value)}
+                            {...fieldProps('recording-title', titleError)}
+                            onChange={(event) => {
+                                studio.clearFieldError?.('recordingTitle');
+                                setTitle(event.target.value);
+                            }}
                         />
+                        <FieldError id="recording-title" message={titleError} />
 
                         {selectedIds.size > 0 && (
                             <p className="text-muted-foreground text-sm leading-7">

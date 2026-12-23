@@ -234,7 +234,13 @@ function StudioWorkspace({ userId, settings, limit }: StudioWorkspaceProps) {
                             settings={settings}
                             limit={limit}
                             pending={studio.isPending}
-                            onChange={setInput}
+                            fieldErrors={studio.fieldErrors}
+                            onChange={(next) => {
+                                for (const key of ['title', 'hadeeth', 'text'] as const) {
+                                    if (next[key] !== input[key]) studio.clearFieldError?.(key);
+                                }
+                                setInput(next);
+                            }}
                             onPreview={requestPreview}
                             resume={prepared}
                             sourceChanged={prepared && fingerprint !== source}

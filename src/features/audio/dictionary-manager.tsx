@@ -1,4 +1,5 @@
 'use client';
+import { FieldError, fieldMessage, fieldProps } from '@/components/shared/field-error';
 import { Info } from 'lucide-react';
 import { ResourceSelect } from '@/components/shared/voice-controls';
 
@@ -56,6 +57,11 @@ export function DictionaryManager({
     );
 
     const error = editor.errorFor('dictionary');
+    const [selecting, setSelecting] = useState(false);
+    const selectionError = selecting && error && !dictionaries.isError && dictionaries.data?.dictionaries.length
+        ? fieldMessage(error, 'dictionaryId') ?? getErrorMessage(error)
+        : undefined;
+    const searchError = fieldMessage(entries.error, 'word');
 
     const pending = settings.dictionaryCreationPending;
 
@@ -85,6 +91,7 @@ export function DictionaryManager({
     }, [error, retryAfter]);
 
     async function selectDictionary(id: string | null) {
+        setSelecting(Boolean(id));
         const saved = await editor.save('dictionary', {
             dictionaryId: id,
         });
@@ -226,7 +233,7 @@ export function DictionaryManager({
                             القواميس المتاحة
                         </label>
 
-                        <ResourceSelect id="selected-dictionary" value={selected} disabled={editor.isPending} onChange={value => { setSelected(value); editor.resetError() }} placeholder="اختر قاموسًا" options={dictionaries.data.dictionaries} />
+                        <ResourceSelect id="selected-dictionary" error={selectionError} value={selected} disabled={editor.isPending} onChange={value => { setSelected(value); editor.resetError() }} placeholder="اختر قاموسًا" options={dictionaries.data.dictionaries} />
 
                         <Button
                             className="min-h-11"
@@ -279,7 +286,7 @@ export function DictionaryManager({
                     </>
                 )}
 
-            {error && (
+            {error && !selectionError && (
                 <p role="alert" className="settings-error">
                     {getErrorMessage(error)}
                 </p>
@@ -324,11 +331,13 @@ export function DictionaryManager({
                         <Input
                             id="dictionary-word"
                             name="word"
+                            {...fieldProps('dictionary-word', searchError)}
                             className="h-12"
                             maxLength={256}
                             autoComplete="off"
                             placeholder="مثال — عَلَمٌ"
                         />
+                        <FieldError id="dictionary-word" message={searchError} />
 
                         <div className="flex flex-wrap gap-2">
                             <Button
@@ -357,7 +366,7 @@ export function DictionaryManager({
                         </p>
                     )}
 
-                    {entries.isError && (
+                    {entries.isError && !searchError && (
                         <div className="space-y-3">
                             <p
                                 role="alert"

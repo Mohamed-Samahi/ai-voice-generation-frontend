@@ -1,4 +1,5 @@
 'use client';
+import { FieldError, fieldMessage, fieldProps } from '@/components/shared/field-error';
 import {Info} from 'lucide-react';
 
 import {
@@ -39,6 +40,8 @@ export function RecordingsList({
 
     const player = useRecordingMedia(userId);
 
+    const validationError = fieldMessage(history.error, 'search');
+    const searchError = history.input.trim() === history.search ? validationError : undefined;
     const empty = history.recordings.length === 0;
 
     return (
@@ -85,6 +88,7 @@ export function RecordingsList({
 
                     <Input
                         id="recordings-search"
+                        {...fieldProps('recordings-search', searchError)}
                         type="text"
                         inputMode="search"
                         enterKeyHint="search"
@@ -126,6 +130,7 @@ export function RecordingsList({
                     <Search aria-hidden="true" />
                 </Button>
             </form>
+            <FieldError id="recordings-search" message={searchError} />
 
             {history.isLoading && (
                 <div
@@ -149,7 +154,7 @@ export function RecordingsList({
             )}
 
             {history.removalError && <p role="alert" className="settings-error">{history.removalError}</p>}
-            {history.error && (
+            {history.error && !validationError && (
                 <div className="app-panel flex flex-col items-start gap-4 bg-white">
                     <p
                         role="alert"

@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldMessage } from '@/components/shared/field-error';
 import { useEffect, useRef, useState } from 'react';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -54,6 +55,24 @@ type Operation =
     | 'correction-confirm'
     | 'correction-apply';
 
+type FieldName = keyof DraftSections | `review.${keyof DraftSections}` | 'prompt' | 'recordingTitle';
+type FieldErrors = Partial<Record<FieldName, string>>;
+
+function validationMessages(cause: unknown, operation: Operation) {
+    const messages: FieldErrors = {};
+    const review = operation === 'refine' || operation === 'generate';
+    if (operation === 'preview' || review) {
+        for (const key of ['title', 'hadeeth', 'text'] as const) {
+            const message = fieldMessage(cause, review ? 'sections.' + key : key);
+            const field: FieldName = review ? `review.${key}` : key;
+            if (message) messages[field] = message;
+        }
+    }
+    if (operation === 'refine') messages.prompt = fieldMessage(cause, 'prompt');
+    if (operation === 'approve') messages.recordingTitle = fieldMessage(cause, 'title');
+    return messages;
+}
+
 type StudioTask = (signal: AbortSignal) => Promise<void>;
 
 interface PendingTask {
@@ -95,6 +114,11 @@ export function useStudio(userId: string) {
     const [operation, setOperation] = useState<Operation | null>(null);
 
     const [error, setError] = useState<string | null>(null);
+    const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+
+    function clearFieldError(field: FieldName) {
+        if (fieldErrors[field]) setFieldErrors((old) => ({ ...old, [field]: undefined }));
+    }
 
     const [stale, setStale] = useState(false);
     const [retryAt, setRetryAt] = useState<number>();
@@ -145,6 +169,7 @@ export function useStudio(userId: string) {
         setClipRevisions({});
         setRetakeTarget(null);
         setRevoicedIds([]);
+        setFieldErrors({});
     }
 
     useEffect(() => {
@@ -450,7 +475,10 @@ export function useStudio(userId: string) {
         const failure =
             cause instanceof ApiError ? workflowFailureSchema.safeParse(cause.failure) : null;
 
-        setError(failure?.success ? failure.data.message : message);
+        const fields = validationMessages(cause, task.operation);
+        setFieldErrors(fields);
+        const generalError = Object.values(fields).some(Boolean) ? null : message;
+        setError(failure?.success ? failure.data.message : generalError);
 
         if (cause instanceof ApiError && cause.retryAfter) {
             setRetryAt(Date.now() + cause.retryAfter * 1000);
@@ -580,6 +608,7 @@ export function useStudio(userId: string) {
         lockedRef.current = true;
 
         setOperation(name);
+        setFieldErrors({});
         if (name !== 'retake') setRetakeTarget(null);
         if (name === 'retry') setProgress(null);
 
@@ -1256,6 +1285,8 @@ export function useStudio(userId: string) {
         progress,
         operation,
         error,
+        fieldErrors,
+        clearFieldError,
         retryAt,
         uncertain,
         streamLost,

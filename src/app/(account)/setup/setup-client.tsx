@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldMessage } from '@/components/shared/field-error';
 import { useState } from 'react';
 
 import Link from 'next/link';
@@ -18,7 +19,7 @@ import { ProviderForm } from '@/features/settings/provider-form';
 import { ResourceSelect } from '@/components/shared/voice-controls';
 import { useVoices, useDictionaries } from '@/hooks/audio/use-audio-resources';
 import { Spinner } from '@/components/ui/spinner';
-import { getErrorMessage } from '@/lib/api/api-error';
+import { ApiError, getErrorMessage } from '@/lib/api/api-error';
 import { useAuthSession } from '@/hooks/auth/use-auth-session';
 
 import { useSettings } from '@/hooks/settings/use-settings';
@@ -65,6 +66,10 @@ function SetupWizard({ userId, settings }: SetupWizardProps) {
     const voiceId = voice ?? settings.selectedVoiceId ?? '';
     const dictionaryId = dictionary ?? settings.dictionaryId ?? '';
     const error = editor.errorFor('preferences');
+    const voiceError = fieldMessage(error, 'selectedVoiceId') ??
+        (error instanceof ApiError && error.code.startsWith('VOICE_') ? error.message : undefined);
+    const dictionaryError = fieldMessage(error, 'dictionaryId') ??
+        (error instanceof ApiError && error.code.startsWith('DICTIONARY_') ? error.message : undefined);
     async function finish() {
         const updates = {
             ...(voiceId !== (settings.selectedVoiceId ?? '') && {
@@ -166,6 +171,7 @@ function SetupWizard({ userId, settings }: SetupWizardProps) {
                                 </label>
                                 <ResourceSelect
                                     id="selected-voice"
+                                    error={voices.isError ? getErrorMessage(voices.error) : voiceError}
                                     value={voiceId || '__later'}
                                     disabled={!voices.data || editor.isPending}
                                     placeholder="اختيار الصوت"
@@ -178,13 +184,17 @@ function SetupWizard({ userId, settings }: SetupWizardProps) {
                                         },
                                         ...(voices.data?.voices ?? []),
                                     ]}
-                                    onChange={(id) => setVoice(id === '__later' ? '' : id)}
+                                    onChange={(id) => {
+                                        setVoice(id === '__later' ? '' : id);
+                                        if (voiceError) editor.resetError();
+                                    }}
                                 />
                                 <label htmlFor="selected-dictionary">
                                     قاموس النطق <span className="field-optional">(اختياري)</span>
                                 </label>
                                 <ResourceSelect
                                     id="selected-dictionary"
+                                    error={dictionaries.isError ? getErrorMessage(dictionaries.error) : dictionaryError}
                                     value={dictionaryId || '__later'}
                                     disabled={!dictionaries.data || editor.isPending}
                                     placeholder="اختيار القاموس"
@@ -197,11 +207,13 @@ function SetupWizard({ userId, settings }: SetupWizardProps) {
                                         },
                                         ...(dictionaries.data?.dictionaries ?? []),
                                     ]}
-                                    onChange={(id) => setDictionary(id === '__later' ? '' : id)}
+                                    onChange={(id) => {
+                                        setDictionary(id === '__later' ? '' : id);
+                                        if (dictionaryError) editor.resetError();
+                                    }}
                                 />
                                 {(voices.isError || dictionaries.isError) && (
-                                    <div className="settings-error" role="alert">
-                                        تعذّر تحميل بعض الخيارات.
+                                    <div>
                                         <Button
                                             type="button"
                                             variant="outline"
@@ -215,7 +227,7 @@ function SetupWizard({ userId, settings }: SetupWizardProps) {
                                         </Button>
                                     </div>
                                 )}
-                                {error && (
+                                {error && !voiceError && !dictionaryError && (
                                     <p role="alert" className="settings-error">
                                         {getErrorMessage(error)}
                                     </p>

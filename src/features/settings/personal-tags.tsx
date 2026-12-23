@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldError, fieldMessage, fieldProps } from '@/components/shared/field-error';
 import {
     useState,
     type FormEvent,
@@ -43,6 +44,12 @@ export function PersonalTags({
     const [required, setRequired] = useState(false);
 
     const error = editor.errorFor('tags');
+    const [removing, setRemoving] = useState(false);
+    const message = label && !label.trim()
+        ? 'أدخل التوجيه أو اترك الحقل فارغًا.'
+        : !removing && error
+          ? fieldMessage(error, 'tagChange.label') ?? getErrorMessage(error)
+          : undefined;
 
     const reachedLimit =
         settings.personalTags.length >= MAX_PERSONAL_TAGS;
@@ -79,6 +86,7 @@ export function PersonalTags({
             return;
         }
 
+        setRemoving(false);
         const saved = await editor.save('tags', {
             tagChange: editing
                 ? {
@@ -100,6 +108,7 @@ export function PersonalTags({
     }
 
     async function remove(tag: PersonalTag) {
+        setRemoving(true);
         const saved = await editor.save('tags', {
             tagChange: {
                 action: 'remove',
@@ -188,7 +197,7 @@ export function PersonalTags({
                     autoComplete="off"
                     spellCheck={false}
                     disabled={reachedLimit && !editing}
-                    aria-describedby="personal-tag-help"
+                    {...fieldProps('personal-tag', message, 'personal-tag-help')}
                     onChange={(event) => {
                         setLabel(event.target.value);
 
@@ -197,6 +206,8 @@ export function PersonalTags({
                         }
                     }}
                 />
+
+                <FieldError id="personal-tag" message={message} />
 
                 <p
                     id="personal-tag-help"
@@ -225,7 +236,7 @@ export function PersonalTags({
                     </label>
                 </div>
 
-                {error && (
+                {removing && error && (
                     <p
                         role="alert"
                         className="settings-error"

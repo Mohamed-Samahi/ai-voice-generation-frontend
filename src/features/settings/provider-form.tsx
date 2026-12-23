@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldError, fieldMessage, fieldProps } from '@/components/shared/field-error';
 import { useRef, useState } from 'react';
 
 import {
@@ -64,6 +65,10 @@ export function ProviderForm({ provider, editor, onSaved, onboarding = false }: 
             : editor.settings.verification.elevenLabsVoicesReadAt;
 
     const error = editor.errorFor(provider);
+    const [missing, setMissing] = useState(false);
+    const message = missing
+        ? `أدخل مفتاح ${config.name}.`
+        : fieldMessage(error, provider) ?? (error ? getErrorMessage(error) : undefined);
 
     const busy = editor.isPending && editor.activeArea === provider;
 
@@ -72,12 +77,13 @@ export function ProviderForm({ provider, editor, onSaved, onboarding = false }: 
     async function submit() {
         const input = inputRef.current;
 
-        if (!input || !input.reportValidity()) {
+        if (!input) {
             return;
         }
 
         const key = input.value.trim();
 
+        setMissing(!key);
         if (!key) {
             input.focus();
             return;
@@ -148,6 +154,7 @@ export function ProviderForm({ provider, editor, onSaved, onboarding = false }: 
 
             {(!connected || editing) && (
                 <form
+                    noValidate
                     className="flex flex-col gap-4"
                     autoComplete="off"
                     onSubmit={(event) => {
@@ -197,10 +204,10 @@ export function ProviderForm({ provider, editor, onSaved, onboarding = false }: 
                             spellCheck={false}
                             maxLength={1024}
                             disabled={editor.isPending}
-                            aria-invalid={Boolean(error)}
-                            aria-describedby={error ? `${provider}-error` : undefined}
+                            {...fieldProps(provider, message)}
                             className="h-12 min-w-0 flex-1"
                             onChange={() => {
+                                setMissing(false);
                                 if (error) {
                                     editor.resetError();
                                 }
@@ -220,6 +227,8 @@ export function ProviderForm({ provider, editor, onSaved, onboarding = false }: 
                         </Button>
                     </div>
 
+                    <FieldError id={provider} message={message} />
+
                     <div className='flex flex-wrap gap-2.5'>
                         {editing && (
                             <Button
@@ -228,6 +237,7 @@ export function ProviderForm({ provider, editor, onSaved, onboarding = false }: 
                                 className="min-h-11"
                                 disabled={editor.isPending}
                                 onClick={() => {
+                                    setMissing(false);
                                     setEditing(false);
                                     setRevealed(false);
                                     editor.resetError();
@@ -256,7 +266,7 @@ export function ProviderForm({ provider, editor, onSaved, onboarding = false }: 
                 </form>
             )}
 
-            {error && (
+            {connected && !editing && error && (
                 <p id={`${provider}-error`} role="alert" className="settings-error">
                     {getErrorMessage(error)}
                 </p>

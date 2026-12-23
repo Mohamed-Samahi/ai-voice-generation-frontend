@@ -1,4 +1,5 @@
 'use client';
+import { getErrorMessage } from '@/lib/api/api-error';
 import { useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
@@ -65,8 +66,7 @@ export function VoiceModal({
                 ) : (
                     <>
                         {voices.isError || dictionaries.isError ? (
-                            <div role="alert" className="settings-error">
-                                تعذّر تحميل بعض الخيارات.{' '}
+                            <div>
                                 <Button
                                     variant="outline"
                                     onClick={() => {
@@ -81,6 +81,7 @@ export function VoiceModal({
                         <label htmlFor="studio-voice">الصوت</label>
                         <ResourceSelect
                             id="studio-voice"
+                            error={voices.isError ? getErrorMessage(voices.error) : undefined}
                             placeholder="اختر الصوت"
                             value={voice.selectedVoiceId}
                             options={voices.data?.voices ?? []}
@@ -90,6 +91,7 @@ export function VoiceModal({
                         <label htmlFor="studio-dictionary">قاموس النطق للشرح</label>
                         <ResourceSelect
                             id="studio-dictionary"
+                            error={dictionaries.isError ? getErrorMessage(dictionaries.error) : undefined}
                             placeholder="اختر القاموس"
                             value={voice.dictionaryId ?? 'none'}
                             options={[

@@ -1,4 +1,5 @@
 'use client';
+import { FieldError, fieldProps } from '@/components/shared/field-error';
 import { useState } from 'react';
 import { AudioLines, Info, LoaderCircle, Settings2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -33,6 +34,9 @@ export function ScriptReview({
     const [draft, setDraft] = useState(initial);
     const [prompt, setPrompt] = useState('');
     const pending = studio.isPending || studio.stale;
+    const promptError = prompt && !prompt.trim()
+        ? 'اكتب طلب التعديل أو اترك الحقل فارغًا.'
+        : studio.fieldErrors?.prompt;
     // Check only the explanation. Never use title or Hadeeth marks as evidence
     // that the separate commentary was vocalized.
     const commentary = draft.text.replace(/\[[^\]]+\]/gu, '').replace(/«[^»]*»|“[^”]*”/gu, '');
@@ -41,6 +45,17 @@ export function ScriptReview({
         [];
     const bareWords = words.filter((word) => !/[\u064B-\u0652\u0670]/u.test(word));
     const unvocalized = words.length > 0 && bareWords.length === words.length;
+    function message(field: keyof DraftSections) {
+        if (field === 'hadeeth' && !draft.hadeeth.trim()) return 'أدخل نص الحديث.';
+        const plain = draft[field].replace(/\[[^\]]+\]/gu, '');
+        if (draft[field].trim() && !/(?=\p{L})\p{Script=Arabic}/u.test(plain)) {
+            return 'أدخل نصًا عربيًا في هذا الحقل.';
+        }
+        if (field === 'text' && unvocalized) {
+            return 'الشرح بلا تشكيل. شكّله يدويًا أو اطلب من Gemini تشكيله قبل توليد الصوت.';
+        }
+        return studio.fieldErrors?.[`review.${field}`];
+    }
     return (
         <section className="studio-panel">
             <div className="section-row">
@@ -68,8 +83,13 @@ export function ScriptReview({
                                 spellCheck={false}
                                 className="studio-editor review-text"
                                 value={draft[field]}
-                                onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
+                                {...fieldProps('review-' + field, message(field))}
+                                onChange={(e) => {
+                                    studio.clearFieldError?.(`review.${field}`);
+                                    setDraft({ ...draft, [field]: e.target.value });
+                                }}
                             />
+                            <FieldError id={'review-' + field} message={message(field)} />
                         </div>
                     ),
             )}
@@ -92,8 +112,13 @@ export function ScriptReview({
                     disabled={pending}
                     maxLength={1200}
                     value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
+                    {...fieldProps('ai-prompt', promptError)}
+                    onChange={(e) => {
+                        studio.clearFieldError?.('prompt');
+                        setPrompt(e.target.value);
+                    }}
                 />
+                <FieldError id="ai-prompt" message={promptError} />
                 <div className="studio-actions">
                     <Button
                         variant="outline"
@@ -125,12 +150,12 @@ export function ScriptReview({
             )}
             {bareWords.length > 0 && (
                 <div className="space-y-3">
-                    <p role="status" className="app-note">
-                        <Info aria-hidden />
-                        {unvocalized
-                            ? 'الشرح بلا تشكيل. شكّله يدويًا أو اطلب من Gemini تشكيله قبل توليد الصوت.'
-                            : 'بعض كلمات الشرح بلا تشكيل. راجعها للتأكّد من النطق.'}
-                    </p>
+                    {!unvocalized && (
+                        <p role="status" className="app-note">
+                            <Info aria-hidden />
+                            بعض كلمات الشرح بلا تشكيل. راجعها للتأكّد من النطق.
+                        </p>
+                    )}
                     <div className="studio-actions">
                         <Button
                             variant="outline"

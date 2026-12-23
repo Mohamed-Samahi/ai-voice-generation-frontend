@@ -1,7 +1,8 @@
 'use client';
+import { FieldError, fieldProps } from '@/components/shared/field-error';
 import { ConfirmAction } from '@/components/shared/confirm-action';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { AudioLines, Info, LoaderCircle, Settings2 } from 'lucide-react';
 
@@ -19,6 +20,7 @@ interface ScriptEditorProps {
     onReplace?: () => void;
     input: GenerationInput;
     limit: number;
+    fieldErrors?: Partial<Record<'title' | 'hadeeth' | 'text', string>>;
     pending: boolean;
     onChange: (input: GenerationInput) => void;
     onPreview: () => void;
@@ -33,6 +35,7 @@ export function ScriptEditor({
     onReplace,
     input,
     limit,
+    fieldErrors,
     pending,
     onChange,
     onPreview,
@@ -41,9 +44,18 @@ export function ScriptEditor({
     const schema = useMemo(() => narrationInputSchema(limit), [limit]);
     const validation = schema.safeParse(input);
     const length = scriptLength(input);
-    const issue = validation.error?.issues.find(
-        ({ path }) => path[0] !== 'hadeeth' || input.hadeeth.length > 0,
-    );
+    const [hadeethTouched, setHadeethTouched] = useState(false);
+    const issues = validation.error?.issues;
+    function message(field: 'title' | 'hadeeth' | 'text') {
+        if (field === 'hadeeth' && !input.hadeeth.trim()) {
+            return input.hadeeth || hadeethTouched ? 'أدخل نص الحديث.' : undefined;
+        }
+        if (input[field].length > limit) return `الحد الأقصى للنص هو ${limit} حرفًا.`;
+        return issues?.find(({ path }) => path[0] === field)?.message ?? fieldErrors?.[field];
+    }
+    const titleError = message('title');
+    const hadeethError = message('hadeeth');
+    const textError = message('text');
 
     return (
         <section className="studio-panel">
@@ -79,10 +91,10 @@ export function ScriptEditor({
                     spellCheck={false}
                     disabled={pending}
                     value={input.title}
-                    aria-invalid={issue?.path[0] === 'title'}
-                    aria-describedby="script-counter script-validation"
+                    {...fieldProps('narration-title', titleError, 'script-counter')}
                     onChange={(event) => onChange({ ...input, title: event.target.value })}
                 />
+                <FieldError id="narration-title" message={titleError} />
             </div>
 
             <div className="space-y-2">
@@ -105,10 +117,11 @@ export function ScriptEditor({
                     spellCheck={false}
                     disabled={pending}
                     value={input.hadeeth}
-                    aria-invalid={issue?.path[0] === 'hadeeth'}
-                    aria-describedby="hadeeth-hint script-counter script-validation"
+                    {...fieldProps('narration-hadeeth', hadeethError, 'hadeeth-hint script-counter')}
+                    onBlur={() => setHadeethTouched(true)}
                     onChange={(event) => onChange({ ...input, hadeeth: event.target.value })}
                 />
+                <FieldError id="narration-hadeeth" message={hadeethError} />
             </div>
 
             <div className="space-y-2">
@@ -124,17 +137,15 @@ export function ScriptEditor({
                     autoComplete="off"
                     spellCheck={false}
                     title="النص الذي يُقرأ بعد الحديث"
-                    aria-invalid={issue?.path[0] === 'text'}
-                    aria-describedby="script-counter script-validation"
+                    {...fieldProps('narration-text', textError, 'script-counter')}
                     placeholder="أضف الشرح أو الخاطرة هنا..."
                     className="studio-editor"
                     onChange={(event) => onChange({ ...input, text: event.target.value })}
                 />
+                <FieldError id="narration-text" message={textError} />
                 <div className="flex flex-wrap justify-between gap-3 text-sm">
-                    <p id="script-validation" className="settings-error" aria-live="polite">
-                        {length > limit
-                            ? 'تجاوز مجموع الحقول الحد المسموح به للتسجيل.'
-                            : issue?.message}
+                    <p className="settings-error" aria-live="polite">
+                        {issues?.find(({ path }) => path.length === 0)?.message}
                     </p>
 
                     <p

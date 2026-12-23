@@ -1,5 +1,7 @@
 'use client';
 
+import { FieldError, fieldProps } from '@/components/shared/field-error';
+import { useId } from 'react';
 import { Direction, Slider } from 'radix-ui';
 import {
     Select,
@@ -15,6 +17,7 @@ export function ResourceSelect({
     value,
     onChange,
     placeholder,
+    error,
     disabled,
 }: {
     id: string;
@@ -22,21 +25,25 @@ export function ResourceSelect({
     value: string;
     onChange: (value: string) => void;
     placeholder: string;
+    error?: string;
     disabled?: boolean;
 }) {
     return (
-        <Select dir="rtl" disabled={disabled} value={value} onValueChange={onChange}>
-            <SelectTrigger id={id} className="w-full" title={placeholder}>
-                <SelectValue placeholder={placeholder} />
-            </SelectTrigger>
-            <SelectContent dir="rtl" position="popper" align="start" sideOffset={4}>
-                {options.map((item) => (
-                    <SelectItem value={item.id} key={item.id}>
-                        <bdi>{item.name}</bdi>
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
+        <>
+            <Select dir="rtl" disabled={disabled} value={value} onValueChange={onChange}>
+                <SelectTrigger id={id} {...fieldProps(id, error)} className="w-full" title={placeholder}>
+                    <SelectValue placeholder={placeholder} />
+                </SelectTrigger>
+                <SelectContent dir="rtl" position="popper" align="start" sideOffset={4}>
+                    {options.map((item) => (
+                        <SelectItem value={item.id} key={item.id}>
+                            <bdi>{item.name}</bdi>
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            <FieldError id={id} message={error} />
+        </>
     );
 }
 
@@ -45,6 +52,7 @@ export function VoiceRange({
     value,
     onChange,
     hint,
+    error,
     min = 0,
     max = 100,
     step = 1,
@@ -53,10 +61,12 @@ export function VoiceRange({
     value: number;
     onChange: (value: number) => void;
     hint?: string;
+    error?: string;
     min?: number;
     max?: number;
     step?: number;
 }) {
+    const id = useId();
     const clampedValue = Math.min(max, Math.max(min, value));
 
     return (
@@ -86,6 +96,8 @@ export function VoiceRange({
                         <Slider.Range className="absolute h-full bg-[#003C32]" />
                     </Slider.Track>
                     <Slider.Thumb
+                        id={id}
+                        {...fieldProps(id, error)}
                         aria-label={label}
                         aria-valuetext={`${clampedValue}%`}
                         className="block size-5 shrink-0 rounded-full bg-white shadow-md ring-2 ring-[#003C32] transition-shadow focus-visible:outline-none focus-visible:ring-4"
@@ -93,6 +105,7 @@ export function VoiceRange({
                 </Slider.Root>
             </Direction.Provider>
 
+            <FieldError id={id} message={error} />
             {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
         </div>
     );
