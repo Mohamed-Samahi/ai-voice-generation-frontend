@@ -77,6 +77,12 @@ export function RecordingPreferences({ editor }: RecordingPreferencesProps) {
             )}
 
             <div className="flex flex-wrap gap-3">
+                {changed && (
+                    <Button variant="outline" className="min-h-12" onClick={reset}>
+                        تراجع
+                    </Button>
+                )}
+
                 <Button
                     className="min-h-12"
                     disabled={!changed || editor.isPending}
@@ -92,12 +98,6 @@ export function RecordingPreferences({ editor }: RecordingPreferencesProps) {
                         'حفظ التفضيلات'
                     )}
                 </Button>
-
-                {changed && (
-                    <Button variant="outline" className="min-h-12" onClick={reset}>
-                        تراجع
-                    </Button>
-                )}
             </div>
         </section>
     );

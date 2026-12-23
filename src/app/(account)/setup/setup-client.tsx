@@ -88,8 +88,6 @@ function SetupWizard({ userId, settings }: SetupWizardProps) {
 
     const step = Math.min(requestedStep ?? currentStep, currentStep);
 
-    const stepLabel = new Intl.NumberFormat('ar-EG').format(step + 1);
-
     function advance(saved: Settings) {
         setRequestedStep(Math.min(step + 1, getCurrentStep(saved)));
 
@@ -104,13 +102,14 @@ function SetupWizard({ userId, settings }: SetupWizardProps) {
                         <SessionStatus />
 
                         <h1 className="heading-section">إعداد حسابك</h1>
-
-                        <p role="status" className="body-text">
-                            الخطوة {stepLabel} من ٣
-                        </p>
                     </header>
 
-                    <Progress value={((step + 1) / 3) * 100} aria-label="تقدّم إعداد الحساب" />
+                    <Progress
+                        steps={['ربط Gemini', 'ربط ElevenLabs', 'اختيار الصوت']}
+                        currentStep={step}
+                        aria-label="تقدّم إعداد الحساب"
+                        className='mt-6'
+                    />
 
                     {editor.refreshRequired && (
                         <div role="alert" className="settings-panel">
@@ -253,7 +252,7 @@ function SetupWizard({ userId, settings }: SetupWizardProps) {
                         )}
 
                         {step !== 2 && !editor.isPending && (
-                            <Button asChild variant="ghost" className="min-h-11">
+                            <Button asChild variant="ghost" className="min-h-11 ms-auto">
                                 <Link href="/settings" title="متابعة الإعداد لاحقًا">
                                     إكمال الإعداد لاحقًا
                                 </Link>

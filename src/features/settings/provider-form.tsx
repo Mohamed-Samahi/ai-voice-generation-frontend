@@ -160,7 +160,6 @@ export function ProviderForm({ provider, editor, onSaved, onboarding = false }: 
                         <summary className="text-primary-700 min-h-11 cursor-pointer py-2 font-semibold">
                             كيف أحصل على المفتاح؟
                         </summary>
-
                         <p>{config.help}</p>
 
                         <a
@@ -221,37 +220,39 @@ export function ProviderForm({ provider, editor, onSaved, onboarding = false }: 
                         </Button>
                     </div>
 
-                    <Button
-                        type="submit"
-                        className="min-h-12"
-                        disabled={editor.isPending}
-                        title="التحقق من المفتاح وحفظه"
-                    >
-                        {busy && (
-                            <LoaderCircle
-                                aria-hidden="true"
-                                className="animate-spin motion-reduce:animate-none"
-                            />
+                    <div className='flex flex-wrap gap-2.5'>
+                        {editing && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="min-h-11"
+                                disabled={editor.isPending}
+                                onClick={() => {
+                                    setEditing(false);
+                                    setRevealed(false);
+                                    editor.resetError();
+                                }}
+                            >
+                                إلغاء
+                            </Button>
                         )}
 
-                        {busy ? 'جارٍ التحقق...' : 'التحقق والحفظ'}
-                    </Button>
-
-                    {editing && (
                         <Button
-                            type="button"
-                            variant="ghost"
-                            className="min-h-11"
+                            type="submit"
+                            className="min-h-12"
                             disabled={editor.isPending}
-                            onClick={() => {
-                                setEditing(false);
-                                setRevealed(false);
-                                editor.resetError();
-                            }}
+                            title="التحقق من المفتاح وحفظه"
                         >
-                            إلغاء
+                            {busy && (
+                                <LoaderCircle
+                                    aria-hidden="true"
+                                    className="animate-spin motion-reduce:animate-none"
+                                />
+                            )}
+
+                            {busy ? 'جارٍ التحقق...' : 'التحقق والحفظ'}
                         </Button>
-                    )}
+                    </div>
                 </form>
             )}
 
@@ -263,6 +264,7 @@ export function ProviderForm({ provider, editor, onSaved, onboarding = false }: 
 
             {connected && !editing && (
                 <div className="flex flex-wrap gap-3">
+
                     {onboarding && (
                         <Button className="min-h-11" onClick={() => onSaved?.(editor.settings)}>
                             متابعة
@@ -270,42 +272,43 @@ export function ProviderForm({ provider, editor, onSaved, onboarding = false }: 
                     )}
 
                     {!onboarding && (
-                        <Button
-                            variant="outline"
-                            className="min-h-11"
-                            disabled={editor.isPending}
-                            title="استبدال المفتاح الحالي"
-                            onClick={() => {
-                                editor.resetError();
-                                setEditing(true);
-                            }}
-                        >
-                            تغيير المفتاح
-                        </Button>
-                    )}
+                        <>
+                            <ConfirmAction
+                                trigger={
+                                    <Button
+                                        variant="ghost"
+                                        className="text-destructive min-h-11"
+                                        disabled={editor.isPending}
+                                        title="فصل الحساب"
+                                    >
+                                        <Unplug aria-hidden="true" />
+                                        فصل الحساب
+                                    </Button>
+                                }
+                                title={`فصل حساب ${config.name}`}
+                                description={
+                                    elevenLabs
+                                        ? 'سيتم حذف المفتاح المحفوظ وإلغاء اختيار الصوت والقاموس. هل تريد المتابعة؟'
+                                        : 'سيتم حذف المفتاح المحفوظ وستحتاج إلى ربط الحساب مجددًا قبل توليد التسجيلات.'
+                                }
+                                confirmLabel="تأكيد الفصل"
+                                onConfirm={() => void disconnect()}
+                            />
 
-                    {!onboarding && (
-                        <ConfirmAction
-                            trigger={
-                                <Button
-                                    variant="ghost"
-                                    className="text-destructive min-h-11"
-                                    disabled={editor.isPending}
-                                    title="فصل الحساب"
-                                >
-                                    <Unplug aria-hidden="true" />
-                                    فصل الحساب
-                                </Button>
-                            }
-                            title={`فصل حساب ${config.name}`}
-                            description={
-                                elevenLabs
-                                    ? 'سيتم حذف المفتاح المحفوظ وإلغاء اختيار الصوت والقاموس. هل تريد المتابعة؟'
-                                    : 'سيتم حذف المفتاح المحفوظ وستحتاج إلى ربط الحساب مجددًا قبل توليد التسجيلات.'
-                            }
-                            confirmLabel="تأكيد الفصل"
-                            onConfirm={() => void disconnect()}
-                        />
+                            <Button
+                                variant="outline"
+                                className="min-h-11"
+                                disabled={editor.isPending}
+                                title="استبدال المفتاح الحالي"
+                                onClick={() => {
+                                    editor.resetError();
+                                    setEditing(true);
+                                }}
+                            >
+                                تغيير المفتاح
+                            </Button>
+                        </>
+
                     )}
                 </div>
             )}

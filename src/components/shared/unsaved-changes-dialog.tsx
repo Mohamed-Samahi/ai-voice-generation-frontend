@@ -52,6 +52,7 @@ export function UnsavedChangesDialog({ guard }: UnsavedChangesDialogProps) {
 
                                 guard.leave();
                             }}
+                            variant='destructive'
                         >
                             المغادرة دون حفظ
                         </AlertDialogAction>

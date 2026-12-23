@@ -60,10 +60,10 @@ function initialInput(settings: Settings): GenerationInput {
         deliveryStyle: 'auto',
         voice: settings.selectedVoiceId
             ? {
-                  selectedVoiceId: settings.selectedVoiceId,
-                  dictionaryId: settings.dictionaryId,
-                  voiceSettings: settings.voiceSettings,
-              }
+                selectedVoiceId: settings.selectedVoiceId,
+                dictionaryId: settings.dictionaryId,
+                voiceSettings: settings.voiceSettings,
+            }
             : undefined,
 
         requiredTagIds: settings.personalTags
@@ -112,8 +112,8 @@ function StudioWorkspace({ userId, settings, limit }: StudioWorkspaceProps) {
     const step = reviewing
         ? 3
         : editing || studio.operation === 'prepare' || !studio.script
-          ? 1
-          : 2;
+            ? 1
+            : 2;
     const hasDraft = Boolean(input.title || input.hadeeth || input.text);
 
     const dirty = !studio.downloaded && (hasDraft || Boolean(studio.session));
@@ -177,27 +177,13 @@ function StudioWorkspace({ userId, settings, limit }: StudioWorkspaceProps) {
                 </h1>
             </header>
 
-            <div className="space-y-2" aria-live="polite">
-                <div className="step-labels">
-                    {['النص', 'المراجعة', 'التسجيل'].map((label, i) => (
-                        <span
-                            key={label}
-                            data-reached={step >= i + 1}
-                            aria-current={step === i + 1 ? 'step' : undefined}
-                        >
-                            <b>{(i + 1).toLocaleString('ar-EG')}</b>
-                            {label}
-                        </span>
-                    ))}
-                </div>
-                <Progress value={(step * 100) / 3} aria-label="تقدّم التسجيل" />
-                <p className="text-sm">
-                    {step === 1
-                        ? '١ من ٣ · أدخل النص، ثم راجع توجيهات الإلقاء.'
-                        : step === 2
-                          ? '٢ من ٣ · عدّل النص، ثم ابدأ التوليد الصوتي.'
-                          : '٣ من ٣ · استمع إلى التسجيل وصحّح النطق قبل الاعتماد.'}
-                </p>
+            <div className="max-w-180 w-full mx-auto" aria-live="polite">
+                <Progress
+                    steps={['النص', 'المراجعة', 'التسجيل']}
+                    currentStep={step - 1}
+                    aria-label="تقدّم التسجيل"
+                    className='mt-6'
+                />
             </div>
             {editing && (
                 <>
@@ -209,10 +195,10 @@ function StudioWorkspace({ userId, settings, limit }: StudioWorkspaceProps) {
                                 {!settings.onboarding.geminiConfigured
                                     ? 'اربط حساب Gemini لتجهيز النصوص وإضافة التشكيل وعلامات الأداء.'
                                     : !settings.onboarding.elevenLabsConfigured
-                                      ? 'اربط حساب ElevenLabs لتتمكن من توليد التسجيلات الصوتية.'
-                                      : !settings.onboarding.voiceSelected
-                                        ? 'اختر الصوت الذي ترغب في استخدامه لتوليد تسجيلاتك.'
-                                        : 'راجع إعدادات حسابك لإكمال خطوات الإعداد.'}
+                                        ? 'اربط حساب ElevenLabs لتتمكن من توليد التسجيلات الصوتية.'
+                                        : !settings.onboarding.voiceSelected
+                                            ? 'اختر الصوت الذي ترغب في استخدامه لتوليد تسجيلاتك.'
+                                            : 'راجع إعدادات حسابك لإكمال خطوات الإعداد.'}
                             </p>
 
                             {hasDraft ? (
@@ -224,13 +210,13 @@ function StudioWorkspace({ userId, settings, limit }: StudioWorkspaceProps) {
                                     <Link
                                         href={
                                             settings.onboarding.elevenLabsConfigured &&
-                                            settings.onboarding.geminiConfigured
+                                                settings.onboarding.geminiConfigured
                                                 ? '/settings#voice'
                                                 : '/setup'
                                         }
                                     >
                                         {settings.onboarding.elevenLabsConfigured &&
-                                        settings.onboarding.geminiConfigured
+                                            settings.onboarding.geminiConfigured
                                             ? 'اختيار الصوت في الإعدادات'
                                             : 'إكمال الإعداد'}
                                     </Link>
@@ -365,10 +351,10 @@ function StudioWorkspace({ userId, settings, limit }: StudioWorkspaceProps) {
                             {guard.saving
                                 ? 'انتظر حتى يكتمل حفظ الإعدادات.'
                                 : guard.local
-                                  ? 'ستفقد تعديلات الإعدادات التي لم تحفظها. سيبقى النص المكتوب متاحًا.'
-                                  : workflowBusy
-                                    ? 'توجد عملية قيد التنفيذ أو تحتاج إلى التحقق من حالتها. انتظر قبل مغادرة الاستوديو.'
-                                    : 'ستفقد النص والمقاطع المؤقتة وأي تغييرات غير محفوظة. هل تريد مغادرة الاستوديو؟'}
+                                    ? 'ستفقد تعديلات الإعدادات التي لم تحفظها. سيبقى النص المكتوب متاحًا.'
+                                    : workflowBusy
+                                        ? 'توجد عملية قيد التنفيذ أو تحتاج إلى التحقق من حالتها. انتظر قبل مغادرة الاستوديو.'
+                                        : 'ستفقد النص والمقاطع المؤقتة وأي تغييرات غير محفوظة. هل تريد مغادرة الاستوديو؟'}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
 

@@ -63,7 +63,7 @@ export default function SettingsPage() {
                 <p className="body-text">إدارة حسابك وتفضيلات التسجيل الصوتي.</p>
             </header>
 
-            <div id="profile" className="app-panel shadow-surface flex flex-col gap-6 bg-white">
+            <div id="profile" className="app-panel shadow-surface flex flex-wrap items-center justify-between gap-6 bg-white">
                 <div className="flex min-w-0 items-center gap-4">
                     <div className="bg-primary-50 text-primary-700 flex size-14 shrink-0 items-center justify-center rounded-full">
                         <UserRound aria-hidden="true" className="size-6" />
@@ -75,7 +75,7 @@ export default function SettingsPage() {
                         </h2>
 
                         {session.user.email && (
-                            <p dir="ltr" className="text-tertiary-950 break-all text-start text-sm">
+                            <p dir="ltr" className="text-tertiary-950 break-all text-end text-sm">
                                 {session.user.email}
                             </p>
                         )}
@@ -90,7 +90,7 @@ export default function SettingsPage() {
                     </Button>
                 )}
 
-                <div className="studio-actions">
+                <div className="studio-actions ms-auto">
                     {logout.error && (
                         <p className="settings-error" role="alert">
                             تحقّق من اتصالك قبل محاولة تسجيل الخروج مجددًا.

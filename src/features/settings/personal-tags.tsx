@@ -235,6 +235,17 @@ export function PersonalTags({
                 )}
 
                 <div className="flex flex-wrap gap-3">
+                    {(editing || changed) && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11"
+                            onClick={reset}
+                        >
+                            إلغاء
+                        </Button>
+                    )}
+
                     <Button
                         type="submit"
                         className="min-h-11"
@@ -256,17 +267,6 @@ export function PersonalTags({
                             ? 'حفظ التعديل'
                             : 'إضافة التوجيه'}
                     </Button>
-
-                    {(editing || changed) && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="min-h-11"
-                            onClick={reset}
-                        >
-                            إلغاء
-                        </Button>
-                    )}
                 </div>
             </form>
 

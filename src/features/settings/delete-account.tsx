@@ -98,18 +98,18 @@ export function DeleteAccount({ userId, email, name, disabled = false }: DeleteA
                     </AlertDialogHeader>
 
                     <div className="flex min-w-0 flex-col gap-4">
-                        <div className="bg-muted rounded-xl p-4">
-                            <p className="font-semibold">{name ?? 'حساب Google'}</p>
+                        <div className="bg-muted rounded-xl p-3">
+                            <p className="font-semibold text-base">{name ?? 'حساب Google'}</p>
 
                             {email && (
-                                <p dir="ltr" className="break-all text-start text-sm">
+                                <p dir="ltr" className="break-all text-end text-sm mt-1">
                                     {email}
                                 </p>
                             )}
                         </div>
 
                         <div className="flex flex-col gap-2 text-sm leading-7">
-                            <p className="font-semibold">سيتم حذف البيانات التالية نهائيًا</p>
+                            <p className="font-semibold text-base">سيتم حذف البيانات التالية نهائيًا</p>
 
                             <ul className="list-inside list-disc">
                                 <li>الملف الشخصي وإعدادات الحساب.</li>

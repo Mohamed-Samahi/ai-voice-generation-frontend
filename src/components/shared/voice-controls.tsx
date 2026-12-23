@@ -1,4 +1,6 @@
 'use client';
+
+import { Direction, Slider } from 'radix-ui';
 import {
     Select,
     SelectContent,
@@ -6,7 +8,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Slider } from 'radix-ui';
 
 export function ResourceSelect({
     id,
@@ -28,7 +29,7 @@ export function ResourceSelect({
             <SelectTrigger id={id} className="w-full" title={placeholder}>
                 <SelectValue placeholder={placeholder} />
             </SelectTrigger>
-            <SelectContent position="popper" align="start" sideOffset={4}>
+            <SelectContent dir="rtl" position="popper" align="start" sideOffset={4}>
                 {options.map((item) => (
                     <SelectItem value={item.id} key={item.id}>
                         <bdi>{item.name}</bdi>
@@ -38,38 +39,60 @@ export function ResourceSelect({
         </Select>
     );
 }
+
 export function VoiceRange({
     label,
     value,
     onChange,
     hint,
+    min = 0,
+    max = 100,
+    step = 1,
 }: {
     label: string;
     value: number;
     onChange: (value: number) => void;
     hint?: string;
+    min?: number;
+    max?: number;
+    step?: number;
 }) {
+    const clampedValue = Math.min(max, Math.max(min, value));
+
     return (
         <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-3">
                 <span className="font-medium">{label}</span>
-                <output dir="ltr">{value}%</output>
+                <output dir="ltr" className="tabular-nums">
+                    {clampedValue}%
+                </output>
             </div>
-            <Slider.Root
-                dir="rtl"
-                className="flex h-7 w-full touch-none items-center"
-                value={[value]}
-                onValueChange={([v]) => onChange(v)}
-            >
-                <Slider.Track className="relative h-2 grow overflow-hidden rounded-full bg-[#dce2e7]">
-                    <Slider.Range className="absolute h-full bg-[#003C32]" />
-                </Slider.Track>
-                <Slider.Thumb
-                    aria-label={label}
-                    aria-valuetext={value + '%'}
-                    className="block size-5 rounded-full bg-white shadow-md ring-2 ring-[#003C32] focus-visible:ring-4"
-                />
-            </Slider.Root>
+
+            <Direction.Provider dir="rtl">
+                <Slider.Root
+                    dir="rtl"
+                    min={min}
+                    max={max}
+                    step={step}
+                    value={[clampedValue]}
+                    onValueChange={([next]) => {
+                        if (typeof next === 'number') {
+                            onChange(next);
+                        }
+                    }}
+                    className="relative flex h-7 w-full touch-none select-none items-center px-2.5"
+                >
+                    <Slider.Track className="relative h-2 w-full grow overflow-hidden rounded-full bg-[#dce2e7]">
+                        <Slider.Range className="absolute h-full bg-[#003C32]" />
+                    </Slider.Track>
+                    <Slider.Thumb
+                        aria-label={label}
+                        aria-valuetext={`${clampedValue}%`}
+                        className="block size-5 shrink-0 rounded-full bg-white shadow-md ring-2 ring-[#003C32] transition-shadow focus-visible:outline-none focus-visible:ring-4"
+                    />
+                </Slider.Root>
+            </Direction.Provider>
+
             {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
         </div>
     );

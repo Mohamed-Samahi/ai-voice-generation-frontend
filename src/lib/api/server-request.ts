@@ -9,6 +9,16 @@ import {
 } from '@/features/auth/auth.api';
 
 export const getServerRequest = cache(async () => {
+    if (
+        process.env.NODE_ENV === 'development' &&
+        process.env.NEXT_PUBLIC_UI_PREVIEW === 'true'
+    ) {
+        return {
+            origin: '',
+            cookie: 'ui_preview=local',
+        };
+    }
+
     const origin = process.env.API_ORIGIN;
 
     const cookieName = process.env.AUTH_COOKIE_NAME;

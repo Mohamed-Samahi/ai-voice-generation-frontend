@@ -47,7 +47,7 @@ const navigationItems = [
 
 const railQuery = '(min-width: 64rem)';
 function subscribeLayout(changed: () => void) {
-    if (!window.matchMedia) return () => {};
+    if (!window.matchMedia) return () => { };
     const query = window.matchMedia(railQuery);
     query.addEventListener('change', changed);
     return () => query.removeEventListener('change', changed);
@@ -95,7 +95,7 @@ function AccountMenu() {
                     </div>
                 </div>
                 <Link
-                    className="block w-full rounded-lg bg-pine p-3 text-center font-medium text-white hover:bg-primary-700 active:bg-primary-950"
+                    className="block mb-0 w-full rounded-md bg-pine p-3 text-center font-medium text-white hover:bg-primary-700 active:bg-primary-950"
                     href="/settings#profile"
                     onClick={() => setOpen(false)}
                 >

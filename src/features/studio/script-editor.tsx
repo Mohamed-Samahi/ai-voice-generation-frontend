@@ -131,6 +131,12 @@ export function ScriptEditor({
                     onChange={(event) => onChange({ ...input, text: event.target.value })}
                 />
                 <div className="flex flex-wrap justify-between gap-3 text-sm">
+                    <p id="script-validation" className="settings-error" aria-live="polite">
+                        {length > limit
+                            ? 'تجاوز مجموع الحقول الحد المسموح به للتسجيل.'
+                            : issue?.message}
+                    </p>
+
                     <p
                         id="script-counter"
                         className={length > limit ? 'text-destructive' : 'text-muted-foreground'}
@@ -140,16 +146,11 @@ export function ScriptEditor({
                             {length.toLocaleString('ar-EG')} / {limit.toLocaleString('ar-EG')}
                         </bdi>
                     </p>
-                    <p id="script-validation" className="settings-error" aria-live="polite">
-                        {length > limit
-                            ? 'تجاوز مجموع الحقول الحد المسموح به للتسجيل.'
-                            : issue?.message}
-                    </p>
                 </div>
             </div>
 
-            <div className="studio-summary">
-                <span>الصوت المختار</span>
+            <div className="studio-summary justify-start">
+                <span>الصوت المختار:</span>
 
                 <bdi className="font-semibold">
                     {input.voice && input.voice.selectedVoiceId !== settings.selectedVoiceId
@@ -157,6 +158,11 @@ export function ScriptEditor({
                         : (settings.selectedVoiceName ?? settings.selectedVoiceId)}
                 </bdi>
             </div>
+
+            <p className="app-note">
+                <Info aria-hidden />
+                ستراجع النص المُعدّ قبل توليد الصوت.
+            </p>
 
             {sourceChanged && onReplace ? (
                 <ConfirmAction
@@ -189,15 +195,10 @@ export function ScriptEditor({
                     {pending
                         ? 'جارٍ تجهيز المعاينة...'
                         : resume
-                          ? 'العودة للمراجعة'
-                          : 'مراجعة التسجيل'}
+                            ? 'العودة للمراجعة'
+                            : 'مراجعة التسجيل'}
                 </Button>
             )}
-
-            <p className="app-note">
-                <Info aria-hidden />
-                ستراجع النص المُعدّ قبل توليد الصوت.
-            </p>
         </section>
     );
 }
