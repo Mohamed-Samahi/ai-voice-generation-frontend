@@ -1,12 +1,8 @@
 'use client';
 
-
 import Link from 'next/link';
 
-import {
-    LogOut,
-    UserRound,
-} from 'lucide-react';
+import { LogOut, UserRound } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 
@@ -30,25 +26,15 @@ import { useSettings } from '@/hooks/settings/use-settings';
 
 import { useIsMutating } from '@tanstack/react-query';
 
-import {
-    AccountSettings,
-} from '@/features/settings/account-settings';
+import { AccountSettings } from '@/features/settings/account-settings';
 
-import {
-    settingsKeys,
-} from '@/features/settings/settings.api';
+import { settingsKeys } from '@/features/settings/settings.api';
 
-import {
-    DeleteAccount,
-} from '@/features/settings/delete-account';
+import { DeleteAccount } from '@/features/settings/delete-account';
 
-import {
-    useLeaveGuard,
-} from '@/hooks/use-leave-guard';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 
-import {
-    UnsavedChangesDialog,
-} from '@/components/shared/unsaved-changes-dialog';
+import { UnsavedChangesDialog } from '@/components/shared/unsaved-changes-dialog';
 
 export default function SettingsPage() {
     const { data: session } = useAuthSession();
@@ -60,9 +46,7 @@ export default function SettingsPage() {
     const guard = useLeaveGuard();
 
     const savingSettings = useIsMutating({
-        mutationKey: settingsKeys.update(
-            session?.user.id ?? '',
-        ),
+        mutationKey: settingsKeys.update(session?.user.id ?? ''),
     });
 
     if (!session || !settings) {
@@ -72,26 +56,17 @@ export default function SettingsPage() {
     return (
         <section className="section-content">
             <header className="section-header">
-                <span className="heading-label">
-                    حسابي
-                </span>
+                <span className="heading-label">حسابي</span>
 
-                <h1 className="heading-section">
-                    الإعدادات
-                </h1>
+                <h1 className="heading-section">الإعدادات</h1>
 
-                <p className="body-text">
-                    إدارة حسابك وتفضيلات التسجيل الصوتي.
-                </p>
+                <p className="body-text">إدارة حسابك وتفضيلات التسجيل الصوتي.</p>
             </header>
 
             <div id="profile" className="app-panel shadow-surface flex flex-col gap-6 bg-white">
                 <div className="flex min-w-0 items-center gap-4">
                     <div className="bg-primary-50 text-primary-700 flex size-14 shrink-0 items-center justify-center rounded-full">
-                        <UserRound
-                            aria-hidden="true"
-                            className="size-6"
-                        />
+                        <UserRound aria-hidden="true" className="size-6" />
                     </div>
 
                     <div className="min-w-0">
@@ -100,10 +75,7 @@ export default function SettingsPage() {
                         </h2>
 
                         {session.user.email && (
-                            <p
-                                dir="ltr"
-                                className="text-tertiary-950 break-all text-start text-sm"
-                            >
+                            <p dir="ltr" className="text-tertiary-950 break-all text-start text-sm">
                                 {session.user.email}
                             </p>
                         )}
@@ -111,21 +83,20 @@ export default function SettingsPage() {
                 </div>
 
                 {!settings.onboarding.readyForGeneration && (
-                    <Button
-                        asChild
-                        className="min-h-11 self-start"
-                    >
-                        <Link
-                            href="/setup"
-                            title="متابعة إعداد الحساب"
-                        >
+                    <Button asChild className="min-h-11 self-start">
+                        <Link href="/setup" title="متابعة إعداد الحساب">
                             إكمال إعداد الحساب
                         </Link>
                     </Button>
                 )}
 
                 <div className="studio-actions">
-                    {logout.error && <p className="settings-error" role="alert">تحقّق من اتصالك قبل محاولة تسجيل الخروج مجددًا.</p>}<AlertDialog>
+                    {logout.error && (
+                        <p className="settings-error" role="alert">
+                            تحقّق من اتصالك قبل محاولة تسجيل الخروج مجددًا.
+                        </p>
+                    )}
+                    <AlertDialog>
                         <AlertDialogTrigger asChild>
                             <Button
                                 variant="destructive"
@@ -135,57 +106,40 @@ export default function SettingsPage() {
                             >
                                 <LogOut aria-hidden="true" />
 
-                                {logout.isPending
-                                    ? 'جارٍ تسجيل الخروج...'
-                                    : 'تسجيل الخروج'}
+                                {logout.isPending ? 'جارٍ تسجيل الخروج...' : 'تسجيل الخروج'}
                             </Button>
                         </AlertDialogTrigger>
 
                         <AlertDialogContent dir="rtl">
-                            <AlertDialogHeader><LogOut aria-hidden/>
-                                <AlertDialogTitle>
-                                    تسجيل الخروج
-                                </AlertDialogTitle>
+                            <AlertDialogHeader>
+                                <LogOut aria-hidden />
+                                <AlertDialogTitle>تسجيل الخروج</AlertDialogTitle>
 
                                 <AlertDialogDescription>
-                                    هل تريد تسجيل الخروج من حسابك؟
-                                    ستبقى إعداداتك وتسجيلاتك المحفوظة متاحة
-                                    عند تسجيل الدخول مرة أخرى.
-                                    ستفقد أي تغييرات لم تحفظها بعد.
+                                    هل تريد تسجيل الخروج من حسابك؟ ستبقى إعداداتك وتسجيلاتك المحفوظة
+                                    متاحة عند تسجيل الدخول مرة أخرى. ستفقد أي تغييرات لم تحفظها بعد.
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
 
                             <AlertDialogFooter>
-                                <AlertDialogCancel>
-                                    إلغاء
-                                </AlertDialogCancel>
-
-                                <AlertDialogAction
-                                    onClick={() => logout.mutate()}
-                                >
+                                <AlertDialogAction onClick={() => logout.mutate()}>
                                     تسجيل الخروج
                                 </AlertDialogAction>
+                                <AlertDialogCancel>إلغاء</AlertDialogCancel>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>
                 </div>
             </div>
 
-            <AccountSettings
-                key={session.user.id}
-                userId={session.user.id}
-                settings={settings}
-            />
+            <AccountSettings key={session.user.id} userId={session.user.id} settings={settings} />
 
             <DeleteAccount
                 key={`delete-${session.user.id}`}
                 userId={session.user.id}
                 name={session.user.name}
                 email={session.user.email}
-                disabled={
-                    logout.isPending ||
-                    savingSettings > 0
-                }
+                disabled={logout.isPending || savingSettings > 0}
             />
 
             <UnsavedChangesDialog guard={guard} />

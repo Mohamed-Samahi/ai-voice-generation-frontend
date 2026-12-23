@@ -8,7 +8,7 @@ const script: PreparedScript = {
     sessionId: 'session',
     status: 'prepared',
     scriptRevision: 1,
-    sentences: ['[calm] عنوان\n', 'عَنْ عَدِيٍّ قَالَ: ', '«مَنِ اسْتَعْمَلْنَاهُ».\n', 'الشرح'].map(
+    sentences: ['[calm] عنوان\n', 'عَنْ عَدِيٍّ قَالَ: ', '«مَنِ اسْتَعْمَلْنَاهُ».\n', 'الشَّرْحُ'].map(
         (taggedText, index) => ({
             id: 's' + index,
             index,
@@ -36,4 +36,31 @@ it('preserves the narrator, quotation and manual edits when requesting another d
     expect(screen.getByLabelText('السند والحديث')).toHaveValue(edited.hadeeth);
     fireEvent.click(screen.getByRole('button', { name: 'توليد التسجيل الصوتي' }));
     expect(studio.reviewAndGenerate).toHaveBeenCalledWith(edited, undefined);
+});
+
+it('offers a commentary-only retry when only the Hadeeth has vowels', () => {
+    const studio = { refine: vi.fn(), reviewAndGenerate: vi.fn() } as unknown as StudioController;
+    const bare = {
+        ...script,
+        sentences: script.sentences.map((s) =>
+            s.section === 'text' ? { ...s, taggedText: '[firm] الأمانة عظيمة.' } : s,
+        ),
+    };
+    render(
+        <ScriptReview
+            script={bare}
+            studio={studio}
+            voice={undefined}
+            onBack={vi.fn()}
+            onSettings={vi.fn()}
+        />,
+    );
+    expect(screen.getByRole('button', { name: 'توليد التسجيل الصوتي' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /تشكيل الشرح باستخدام/ }));
+    expect(studio.refine).toHaveBeenCalledWith(draftFromScript(bare), expect.any(String), true);
+    expect(studio.reviewAndGenerate).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('النص والشرح'), {
+        target: { value: '[firm] الْأَمَانَةُ عَظِيمَةٌ.' },
+    });
+    expect(screen.getByRole('button', { name: 'توليد التسجيل الصوتي' })).toBeEnabled();
 });

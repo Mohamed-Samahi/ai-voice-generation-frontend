@@ -15,6 +15,7 @@ import { useRetryDelay } from '@/hooks/studio/use-retry-delay';
 import type { StudioController } from '@/hooks/studio/use-studio';
 
 import { Spinner } from '@/components/ui/spinner';
+import { SentenceDelivery } from './sentence-delivery';
 import { AudioPlayer } from './audio-player';
 
 import { CorrectionWords } from '@/features/corrections/correction-words';
@@ -84,7 +85,7 @@ export function RecordingReview({ initialTitle = '', studio, onSettings }: Recor
                     استعادة أحدث نسخة
                 </Button>
             )}
-            {studio.isPending && !studio.correction && (
+            {studio.isPending && studio.operation !== 'retake' && !studio.correction && (
                 <div role="status" className="flex items-center gap-2">
                     <Spinner />
                     جارٍ تنفيذ الطلب…
@@ -171,6 +172,22 @@ export function RecordingReview({ initialTitle = '', studio, onSettings }: Recor
                                     <span className="heading-label">
                                         الجملة {sentence.index + 1}
                                     </span>
+                                    {!approved &&
+                                    sentence.taggedText &&
+                                    sentence.words.length > 0 &&
+                                    script.catalog?.length ? (
+                                        <SentenceDelivery
+                                            sentence={sentence}
+                                            catalog={script.catalog}
+                                            disabled={
+                                                studio.isPending ||
+                                                !!studio.correction ||
+                                                studio.uncertain ||
+                                                studio.stale
+                                            }
+                                            onRetake={studio.retake}
+                                        />
+                                    ) : null}
                                 </div>
 
                                 {approved ? (
@@ -193,17 +210,17 @@ export function RecordingReview({ initialTitle = '', studio, onSettings }: Recor
                                     />
                                 )}
 
-                                {sentence.taggedText && (
-                                    <SentenceTags
-                                        key={sentence.taggedText}
-                                        id={sentence.id}
-                                        number={sentence.index + 1}
-                                        text={sentence.taggedText}
-                                        studio={studio}
-                                        approved={approved}
-                                    />
-                                )}
-
+                                {studio.retakeTarget === sentence.id &&
+                                    (studio.operation === 'retake' ? (
+                                        <p role="status" className="flex items-center gap-2">
+                                            <Spinner />
+                                            جارٍ إعادة توليد الجملة وتحديث التسجيل…
+                                        </p>
+                                    ) : studio.error ? (
+                                        <p role="alert" className="settings-error">
+                                            {studio.error}
+                                        </p>
+                                    ) : null)}
                                 <AudioPlayer
                                     key={`${sentence.id}-${studio.clipRevisions[sentence.id] ?? 0}`}
                                     api={studio.api}
@@ -218,6 +235,7 @@ export function RecordingReview({ initialTitle = '', studio, onSettings }: Recor
                     {!approved && !studio.correction && (
                         <CorrectionToolbar
                             selectedCount={selectedIds.size}
+                            modifiedCount={studio.revoicedIds.length}
                             affectedCount={affectedCount}
                             pending={studio.isPending}
                             onClear={studio.clearSelection}
@@ -225,11 +243,14 @@ export function RecordingReview({ initialTitle = '', studio, onSettings }: Recor
                         />
                     )}
 
-                    {studio.error && !studio.correction && selectedIds.size > 0 && (
-                        <p role="alert" className="settings-error">
-                            {studio.error}
-                        </p>
-                    )}
+                    {studio.error &&
+                        !studio.retakeTarget &&
+                        !studio.correction &&
+                        selectedIds.size > 0 && (
+                            <p role="alert" className="settings-error">
+                                {studio.error}
+                            </p>
+                        )}
                 </section>
             ) : (
                 <Button
@@ -248,7 +269,7 @@ export function RecordingReview({ initialTitle = '', studio, onSettings }: Recor
                         <h2 className="heading-card">اعتماد التسجيل</h2>
 
                         <label htmlFor="recording-title" className="font-medium">
-                            عنوان التسجيل — اختياري
+                            عنوان التسجيل <span className="field-optional">(اختياري)</span>
                         </label>
 
                         <Input
@@ -373,65 +394,15 @@ export function RecordingReview({ initialTitle = '', studio, onSettings }: Recor
                     </Button>
                 )}
 
-                {studio.error && !studio.correction && selectedIds.size === 0 && (
-                    <p role="alert" className="settings-error">
-                        {studio.error}
-                    </p>
-                )}
+                {studio.error &&
+                    !studio.retakeTarget &&
+                    !studio.correction &&
+                    selectedIds.size === 0 && (
+                        <p role="alert" className="settings-error">
+                            {studio.error}
+                        </p>
+                    )}
             </section>
-        </div>
-    );
-}
-
-function SentenceTags({
-    id,
-    number,
-    text,
-    studio,
-    approved,
-}: {
-    id: string;
-    number: number;
-    text: string;
-    studio: StudioController;
-    approved: boolean;
-}) {
-    const [draft, setDraft] = useState(text.trim());
-    return (
-        <div className="space-y-2">
-            <label htmlFor={'tags-' + id} className="text-sm font-medium">
-                توجيهات الجملة {number}
-            </label>
-            <textarea
-                className="studio-editor review-text"
-                id={'tags-' + id}
-                dir="rtl"
-                value={draft}
-                disabled={approved || studio.isPending || Boolean(studio.correction)}
-                onChange={(e) => setDraft(e.target.value)}
-            />
-            {!approved && draft.trim() !== text.trim() && (
-                <div className="studio-actions">
-                    <Button
-                        disabled={
-                            !draft.trim() || studio.isPending || studio.selectedWordIds.length > 0
-                        }
-                        onClick={() => studio.retake(id, draft)}
-                    >
-                        <RefreshCw
-                            className={studio.operation === 'retake' ? 'animate-spin' : ''}
-                        />
-                        إعادة توليد الجملة
-                    </Button>
-                    <Button
-                        variant="outline"
-                        disabled={studio.isPending}
-                        onClick={() => setDraft(text.trim())}
-                    >
-                        تراجع
-                    </Button>
-                </div>
-            )}
         </div>
     );
 }

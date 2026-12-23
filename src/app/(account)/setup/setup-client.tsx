@@ -15,10 +15,10 @@ import { SessionStatus } from '@/features/auth/session-status';
 
 import { ProviderForm } from '@/features/settings/provider-form';
 
-import { VoiceSelector } from '@/features/audio/voice-selector';
-
-import { DictionaryManager } from '@/features/audio/dictionary-manager';
-
+import { ResourceSelect } from '@/components/shared/voice-controls';
+import { useVoices, useDictionaries } from '@/hooks/audio/use-audio-resources';
+import { Spinner } from '@/components/ui/spinner';
+import { getErrorMessage } from '@/lib/api/api-error';
 import { useAuthSession } from '@/hooks/auth/use-auth-session';
 
 import { useSettings } from '@/hooks/settings/use-settings';
@@ -27,13 +27,9 @@ import { useSettingsEditor } from '@/hooks/settings/use-settings-editor';
 
 import type { Settings } from '@/features/settings/settings.schema';
 
-import {
-    useLeaveGuard,
-} from '@/hooks/use-leave-guard';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 
-import {
-    UnsavedChangesDialog,
-} from '@/components/shared/unsaved-changes-dialog';
+import { UnsavedChangesDialog } from '@/components/shared/unsaved-changes-dialog';
 
 function getCurrentStep(settings: Settings) {
     if (!settings.onboarding.geminiConfigured) {
@@ -52,39 +48,50 @@ interface SetupWizardProps {
     settings: Settings;
 }
 
-function SetupWizard({
-    userId,
-    settings,
-}: SetupWizardProps) {
+function SetupWizard({ userId, settings }: SetupWizardProps) {
     const router = useRouter();
 
     const editor = useSettingsEditor(userId, settings);
 
     const guard = useLeaveGuard();
 
-    const [requestedStep, setRequestedStep] =
-        useState<number | null>(null);
+    const [requestedStep, setRequestedStep] = useState<number | null>(null);
 
     const currentStep = getCurrentStep(settings);
+    const voices = useVoices(userId, settings);
+    const dictionaries = useDictionaries(userId, settings);
+    const [voice, setVoice] = useState<string>();
+    const [dictionary, setDictionary] = useState<string>();
+    const voiceId = voice ?? settings.selectedVoiceId ?? '';
+    const dictionaryId = dictionary ?? settings.dictionaryId ?? '';
+    const error = editor.errorFor('preferences');
+    async function finish() {
+        const updates = {
+            ...(voiceId !== (settings.selectedVoiceId ?? '') && {
+                selectedVoiceId: voiceId || null,
+            }),
+            ...(dictionaryId !== (settings.dictionaryId ?? '') && {
+                dictionaryId: dictionaryId || null,
+            }),
+        };
+        if (Object.keys(updates).length && !(await editor.save('preferences', updates))) return;
+        try {
+            localStorage.setItem(
+                'voice-setup:' + userId,
+                settings.verification.elevenLabsVoicesReadAt ?? 'done',
+            );
+        } catch {
+            /* Storage is optional. */
+        }
+        router.replace('/studio');
+    }
 
-    const step = Math.min(
-        requestedStep ?? currentStep,
-        currentStep,
-    );
+    const step = Math.min(requestedStep ?? currentStep, currentStep);
 
-    const stepLabel = new Intl.NumberFormat(
-        'ar-EG',
-    ).format(step + 1);
+    const stepLabel = new Intl.NumberFormat('ar-EG').format(step + 1);
 
     function advance(saved: Settings) {
-        if (saved.onboarding.readyForGeneration) {
-            router.replace('/studio');
-            return;
-        }
-
-        setRequestedStep(
-            Math.min(step + 1, getCurrentStep(saved)),
-        );
+        setRequestedStep(Math.min(step + 1, getCurrentStep(saved)));
 
         window.scrollTo({ top: 0 });
     }
@@ -96,33 +103,17 @@ function SetupWizard({
                     <header className="section-header">
                         <SessionStatus />
 
-                        <h1 className="heading-section">
-                            إعداد حسابك
-                        </h1>
+                        <h1 className="heading-section">إعداد حسابك</h1>
 
-                        <p
-                            role="status"
-                            className="body-text"
-                        >
+                        <p role="status" className="body-text">
                             الخطوة {stepLabel} من ٣
                         </p>
                     </header>
 
-                    <Progress
-                        value={
-                            settings.onboarding
-                                .readyForGeneration
-                                ? 100
-                                : (step / 3) * 100
-                        }
-                        aria-label="تقدّم إعداد الحساب"
-                    />
+                    <Progress value={((step + 1) / 3) * 100} aria-label="تقدّم إعداد الحساب" />
 
                     {editor.refreshRequired && (
-                        <div
-                            role="alert"
-                            className="settings-panel"
-                        >
+                        <div role="alert" className="settings-panel">
                             <p>{editor.refreshError}</p>
 
                             <Button
@@ -136,10 +127,7 @@ function SetupWizard({
                     )}
 
                     <fieldset
-                        disabled={
-                            editor.isPending ||
-                            editor.refreshRequired
-                        }
+                        disabled={editor.isPending || editor.refreshRequired}
                         className="flex min-w-0 flex-col gap-5"
                     >
                         {step === 0 && (
@@ -163,19 +151,80 @@ function SetupWizard({
                         )}
 
                         {step === 2 && (
-                            <>
-                                <DictionaryManager
-                                    key={`dictionary-${settings.verification.elevenLabsVoicesReadAt}`}
-                                    editor={editor}
+                            <form
+                                className="settings-panel"
+                                onSubmit={(e) => {
+                                    e.preventDefault();
+                                    void finish();
+                                }}
+                            >
+                                <h2 className="heading-card">اختيار الصوت</h2>
+                                <p className="text-sm text-muted-foreground">
+                                    يمكنك تخطّي الاختيارين الآن وتعيينهما لاحقًا من الإعدادات.
+                                </p>
+                                <label htmlFor="selected-voice">
+                                    صوت التسجيل <span className="field-optional">(اختياري)</span>
+                                </label>
+                                <ResourceSelect
+                                    id="selected-voice"
+                                    value={voiceId || '__later'}
+                                    disabled={!voices.data || editor.isPending}
+                                    placeholder="اختيار الصوت"
+                                    options={[
+                                        {
+                                            id: '__later',
+                                            name: voices.isLoading
+                                                ? 'جارٍ تحميل الأصوات…'
+                                                : 'الاختيار لاحقًا',
+                                        },
+                                        ...(voices.data?.voices ?? []),
+                                    ]}
+                                    onChange={(id) => setVoice(id === '__later' ? '' : id)}
                                 />
-
-                                <VoiceSelector
-                                    key={`voice-${settings.verification.elevenLabsVoicesReadAt}`}
-                                    editor={editor}
-                                    onboarding
-                                    onSaved={advance}
+                                <label htmlFor="selected-dictionary">
+                                    قاموس النطق <span className="field-optional">(اختياري)</span>
+                                </label>
+                                <ResourceSelect
+                                    id="selected-dictionary"
+                                    value={dictionaryId || '__later'}
+                                    disabled={!dictionaries.data || editor.isPending}
+                                    placeholder="اختيار القاموس"
+                                    options={[
+                                        {
+                                            id: '__later',
+                                            name: dictionaries.isLoading
+                                                ? 'جارٍ تحميل القواميس…'
+                                                : 'دون قاموس',
+                                        },
+                                        ...(dictionaries.data?.dictionaries ?? []),
+                                    ]}
+                                    onChange={(id) => setDictionary(id === '__later' ? '' : id)}
                                 />
-                            </>
+                                {(voices.isError || dictionaries.isError) && (
+                                    <div className="settings-error" role="alert">
+                                        تعذّر تحميل بعض الخيارات.
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => {
+                                                if (voices.isError) void voices.refetch();
+                                                if (dictionaries.isError)
+                                                    void dictionaries.refetch();
+                                            }}
+                                        >
+                                            إعادة المحاولة
+                                        </Button>
+                                    </div>
+                                )}
+                                {error && (
+                                    <p role="alert" className="settings-error">
+                                        {getErrorMessage(error)}
+                                    </p>
+                                )}
+                                <Button disabled={editor.isPending} type="submit">
+                                    {editor.isPending && <Spinner />}متابعة إلى الاستوديو
+                                </Button>
+                            </form>
                         )}
                     </fieldset>
 
@@ -203,16 +252,9 @@ function SetupWizard({
                             </Button>
                         )}
 
-                        {!editor.isPending && (
-                            <Button
-                                asChild
-                                variant="ghost"
-                                className="min-h-11"
-                            >
-                                <Link
-                                    href="/settings"
-                                    title="متابعة الإعداد لاحقًا"
-                                >
+                        {step !== 2 && !editor.isPending && (
+                            <Button asChild variant="ghost" className="min-h-11">
+                                <Link href="/settings" title="متابعة الإعداد لاحقًا">
                                     إكمال الإعداد لاحقًا
                                 </Link>
                             </Button>
@@ -235,11 +277,5 @@ export default function SetupPage() {
         return null;
     }
 
-    return (
-        <SetupWizard
-            key={session.user.id}
-            userId={session.user.id}
-            settings={settings}
-        />
-    );
+    return <SetupWizard key={session.user.id} userId={session.user.id} settings={settings} />;
 }

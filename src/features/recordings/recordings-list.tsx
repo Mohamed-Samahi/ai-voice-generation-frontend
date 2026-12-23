@@ -173,7 +173,7 @@ export function RecordingsList({
             {!history.isLoading &&
                 !history.error &&
                 empty && (
-                    <div className="app-panel flex flex-col items-center gap-4 bg-white py-12 text-center">
+                    <div className="app-panel recordings-empty flex flex-col items-center gap-4 bg-white py-12 text-center">
                         <div className="bg-primary-50 text-primary-700 flex size-16 items-center justify-center rounded-full">
                             <History
                                 aria-hidden="true"

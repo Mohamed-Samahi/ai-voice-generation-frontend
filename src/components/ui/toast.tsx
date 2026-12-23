@@ -8,12 +8,12 @@ const variants = {
     error: [CircleAlert, '#B42318'],
     info: [Info, '#175CD3'],
 } as const;
-type Options = { id?: string; description?: string };
+type Options = { id?: string; description: string };
 type Notice = Options & { id: string; title: string; type: keyof typeof variants; isOpen: boolean };
 const listeners = new Set<(notice: Notice) => void>();
 let sequence = 0;
 function notify(type: Notice['type']) {
-    return (title: string, options: Options = {}) => {
+    return (title: string, options: Options) => {
         const notice = {
             ...options,
             title,

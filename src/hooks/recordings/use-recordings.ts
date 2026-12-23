@@ -83,13 +83,13 @@ export function useRecordings(userId: string) {
                 },
             );
 
-            toast.success('تمت إزالة التسجيل من السجل.');
+            toast.success('تمت إزالة التسجيل',{description:'لم يعد التسجيل يظهر في سجلّك.'});
 
             await queryClient.invalidateQueries(filters);
         },
 
         onError: () => {
-            toast.error('تعذّر حذف التسجيل');
+            toast.error('تعذّر حذف التسجيل',{description:'راجع تفاصيل الخطأ في السجل قبل إعادة المحاولة.'});
         },
     });
 

@@ -3,7 +3,7 @@ export default function Loading() {
         <div
             role="status"
             aria-label="جارٍ التحميل"
-            className="section-content w-full animate-pulse py-4"
+            className="app-container page-loading section-content w-full animate-pulse py-4"
         >
             <div className="h-5 w-24 rounded-lg bg-slate-200" />
             <div className="h-9 w-56 max-w-full rounded-lg bg-slate-200" />

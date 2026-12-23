@@ -66,17 +66,16 @@ function DialogContent({
         )}
         {...props}
       >
-        {children}
+        <div className="dialog-scroll">{children}</div>
         {showCloseButton && (
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"
-              className="absolute top-2 end-2"
+              className="dialog-dismiss"
               size="icon-sm"
             >
-              <XIcon
-              />
-              <span className="sr-only">Close</span>
+              <XIcon aria-hidden />
+              <span className="sr-only">إغلاق</span>
             </Button>
           </DialogPrimitive.Close>
         )}

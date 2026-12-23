@@ -60,8 +60,8 @@ export function GenerationPreviewDialog({
         >
             <DialogContent
                 dir="rtl"
-                showCloseButton={false}
-                className="max-h-[90dvh] overflow-y-auto rounded-3xl p-5 sm:max-w-lg sm:p-7"
+
+                className="rounded-3xl p-5 sm:max-w-lg sm:p-7"
             >
                 <DialogHeader>
                     <AudioLines aria-hidden />
@@ -90,21 +90,6 @@ export function GenerationPreviewDialog({
                             <p className="leading-8 whitespace-pre-wrap">{text}</p>
                         </details>
                     )}
-                    <label
-                        htmlFor="confirm-matn"
-                        className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-7"
-                    >
-                        <Checkbox
-                            id="confirm-matn"
-                            title="تأكيد مراجعة الحديث"
-                            checked={reviewed}
-                            disabled={pending}
-                            onCheckedChange={(checked) => setReviewed(checked === true)}
-                            className="mt-1 size-5 shrink-0"
-                        />
-                        راجعت الحديث وتشكيله، بما فيه السند إن وُجد، وتأكدت من خلوّه من الترجمة
-                        والتخريج
-                    </label>
                 </section>
 
                 <div className="grid grid-cols-3 gap-2">
@@ -182,6 +167,20 @@ export function GenerationPreviewDialog({
                     </p>
                 )}
 
+                <label
+                    htmlFor="confirm-matn"
+                    className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-7"
+                >
+                    <Checkbox
+                        id="confirm-matn"
+                        title="تأكيد مراجعة الحديث"
+                        checked={reviewed}
+                        disabled={pending}
+                        onCheckedChange={(checked) => setReviewed(checked === true)}
+                        className="mt-1 size-5 shrink-0"
+                    />
+                    راجعت الحديث وتشكيله، بما فيه السند إن وُجد، وتأكدت من خلوّه من الترجمة والتخريج
+                </label>
                 <div className="studio-actions">
                     <Button
                         className="min-h-13 w-full text-base"
@@ -200,7 +199,7 @@ export function GenerationPreviewDialog({
                         disabled={pending}
                         onClick={onDismiss}
                     >
-                        {preview.actions.cancel} والعودة للتعديل
+                        {preview.actions.cancel}
                     </Button>
                 </div>
             </DialogContent>

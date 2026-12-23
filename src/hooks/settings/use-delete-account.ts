@@ -34,7 +34,7 @@ export function useDeleteAccount(userId: string) {
 
         networkMode: 'always',
 
-        onError:()=>toast.error('تعذّر حذف الحساب'),
+        onError:()=>toast.error('تعذّر حذف الحساب',{description:'راجع سبب التعذّر في نافذة حذف الحساب.'}),
         onSuccess: () => {
             leaveAuthenticatedApp(queryClient);
         },

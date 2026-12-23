@@ -66,7 +66,7 @@ export function ScriptEditor({
 
             <div className="space-y-2">
                 <label className="font-semibold" htmlFor="narration-title">
-                    العنوان <span className="text-muted-foreground text-sm">(اختياري)</span>
+                    العنوان <span className="field-optional">(اختياري)</span>
                 </label>
                 <input
                     id="narration-title"
@@ -113,7 +113,7 @@ export function ScriptEditor({
 
             <div className="space-y-2">
                 <label className="font-semibold" htmlFor="narration-text">
-                    النص والشرح <span className="text-muted-foreground text-sm">(اختياري)</span>
+                    النص والشرح <span className="field-optional">(اختياري)</span>
                 </label>
                 <textarea
                     id="narration-text"

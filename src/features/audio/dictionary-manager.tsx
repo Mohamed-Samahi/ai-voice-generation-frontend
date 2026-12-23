@@ -121,9 +121,7 @@ export function DictionaryManager({
                     قاموس النطق
                 </h2>
 
-                <span className="text-muted-foreground text-sm">
-                    اختياري
-                </span>
+                <span className="field-optional">(اختياري)</span>
             </div>
 
             <p className="body-text">

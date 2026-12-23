@@ -1,5 +1,6 @@
 'use client';
 
+import { AudioLines, BookOpen } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { usePathname } from 'next/navigation';
@@ -14,17 +15,12 @@ interface AppShellProps {
     expiresAt: string;
 }
 
-export function AppShell({
-    children,
-    expiresAt,
-}: AppShellProps) {
+export function AppShell({ children, expiresAt }: AppShellProps) {
     const pathname = usePathname();
 
     useAuthLifecycle(expiresAt);
 
-    const standalone =
-        pathname === '/' ||
-        pathname === '/setup';
+    const standalone = pathname === '/' || pathname === '/setup';
 
     if (standalone) {
         return children;
@@ -39,13 +35,21 @@ export function AppShell({
                 الانتقال إلى المحتوى الرئيسي
             </a>
 
-            <div className="app-container flex min-h-dvh gap-6 py-6 lg:gap-10 lg:py-10">
+            <header className="brand-header">
+                <div className="app-container flex items-center justify-between py-3">
+                    <span className="flex items-center gap-2 text-lg font-bold">
+                        <span className="grid size-10 place-items-center rounded-xl bg-pine text-white">
+                            <AudioLines aria-hidden />
+                        </span>
+                        صوت الحديث
+                    </span>
+                    <BookOpen className="size-6 text-bronze" aria-hidden />
+                </div>
+            </header>
+            <div className="app-container flex min-h-[calc(100dvh-4rem)] gap-6 py-6 lg:gap-10 lg:py-10">
                 <AppNavigation />
 
-                <main
-                    id="main-content"
-                    className="app-workspace w-full"
-                >
+                <main id="main-content" className="app-workspace w-full">
                     {children}
                 </main>
             </div>

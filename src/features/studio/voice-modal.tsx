@@ -48,14 +48,10 @@ export function VoiceModal({
                 if (!open) onClose();
             }}
         >
-            <DialogContent
-                dir="rtl"
-                showCloseButton={false}
-                className="max-h-[90dvh] overflow-y-auto"
-            >
+            <DialogContent dir="rtl">
                 <DialogHeader>
-                    <DialogTitle>إعدادات الصوت</DialogTitle>
                     <SlidersHorizontal aria-hidden />
+                    <DialogTitle>إعدادات الصوت</DialogTitle>
                     <DialogDescription>
                         تسري اختياراتك على هذا التسجيل فقط. لإدارة الحساب انتقل إلى{' '}
                         <Link href="/settings" className="underline">

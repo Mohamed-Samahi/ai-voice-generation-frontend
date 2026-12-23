@@ -1,5 +1,5 @@
 'use client';
-import {FileWarning} from 'lucide-react';
+import { FileWarning } from 'lucide-react';
 
 import {
     AlertDialog,
@@ -12,17 +12,13 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
-import type {
-    LeaveGuard,
-} from '@/hooks/use-leave-guard';
+import type { LeaveGuard } from '@/hooks/use-leave-guard';
 
 interface UnsavedChangesDialogProps {
     guard: LeaveGuard;
 }
 
-export function UnsavedChangesDialog({
-    guard,
-}: UnsavedChangesDialogProps) {
+export function UnsavedChangesDialog({ guard }: UnsavedChangesDialogProps) {
     return (
         <AlertDialog
             open={guard.open}
@@ -33,11 +29,10 @@ export function UnsavedChangesDialog({
             }}
         >
             <AlertDialogContent dir="rtl">
-                <AlertDialogHeader><FileWarning aria-hidden/>
+                <AlertDialogHeader>
+                    <FileWarning aria-hidden />
                     <AlertDialogTitle>
-                        {guard.saving
-                            ? 'جارٍ حفظ التغييرات'
-                            : 'لديك تغييرات غير محفوظة'}
+                        {guard.saving ? 'جارٍ حفظ التغييرات' : 'لديك تغييرات غير محفوظة'}
                     </AlertDialogTitle>
 
                     <AlertDialogDescription>
@@ -48,13 +43,6 @@ export function UnsavedChangesDialog({
                 </AlertDialogHeader>
 
                 <AlertDialogFooter>
-                    <AlertDialogCancel
-                        className="min-h-11"
-                        title="العودة إلى الإعدادات"
-                    >
-                        البقاء
-                    </AlertDialogCancel>
-
                     {!guard.saving && (
                         <AlertDialogAction
                             className="min-h-11"
@@ -68,6 +56,9 @@ export function UnsavedChangesDialog({
                             المغادرة دون حفظ
                         </AlertDialogAction>
                     )}
+                    <AlertDialogCancel className="min-h-11" title="العودة إلى الإعدادات">
+                        البقاء
+                    </AlertDialogCancel>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

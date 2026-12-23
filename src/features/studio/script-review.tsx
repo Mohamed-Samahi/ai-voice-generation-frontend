@@ -33,6 +33,14 @@ export function ScriptReview({
     const [draft, setDraft] = useState(initial);
     const [prompt, setPrompt] = useState('');
     const pending = studio.isPending || studio.stale;
+    // Check only the explanation. Never use title or Hadeeth marks as evidence
+    // that the separate commentary was vocalized.
+    const commentary = draft.text.replace(/\[[^\]]+\]/gu, '').replace(/«[^»]*»|“[^”]*”/gu, '');
+    const words =
+        commentary.match(/[\p{Script=Arabic}\p{M}]+/gu)?.filter((word) => /\p{L}/u.test(word)) ??
+        [];
+    const bareWords = words.filter((word) => !/[\u064B-\u0652\u0670]/u.test(word));
+    const unvocalized = words.length > 0 && bareWords.length === words.length;
     return (
         <section className="studio-panel">
             <div className="section-row">
@@ -115,9 +123,39 @@ export function ScriptReview({
                     {studio.error}
                 </p>
             )}
+            {bareWords.length > 0 && (
+                <div className="space-y-3">
+                    <p role="status" className="app-note">
+                        <Info aria-hidden />
+                        {unvocalized
+                            ? 'الشرح بلا تشكيل. شكّله يدويًا أو اطلب من Gemini تشكيله قبل توليد الصوت.'
+                            : 'بعض كلمات الشرح بلا تشكيل. راجعها للتأكّد من النطق.'}
+                    </p>
+                    <div className="studio-actions">
+                        <Button
+                            variant="outline"
+                            disabled={pending}
+                            onClick={() =>
+                                studio.refine(
+                                    draft,
+                                    'شكّل الشرح كاملًا مع الحفاظ على النص والتوجيهات.',
+                                    true,
+                                )
+                            }
+                        >
+                            {studio.operation === 'refine' ? (
+                                <LoaderCircle className="animate-spin" />
+                            ) : (
+                                <Sparkles />
+                            )}
+                            تشكيل الشرح باستخدام Gemini
+                        </Button>
+                    </div>
+                </div>
+            )}
             <div className="studio-actions">
                 <Button
-                    disabled={pending || !draft.hadeeth.trim()}
+                    disabled={pending || !draft.hadeeth.trim() || unvocalized}
                     onClick={() => studio.reviewAndGenerate(draft, voice)}
                 >
                     <AudioLines />

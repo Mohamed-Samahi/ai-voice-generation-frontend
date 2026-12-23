@@ -35,7 +35,7 @@ export function AudioPlayer({ api, label, sentenceId, onPlay }: AudioPlayerProps
             } catch (cause) {
                 if (controller.signal.aborted) return;
                 setError(getErrorMessage(cause));
-                toast.error('تعذّر تجهيز الصوت', { id: 'player' });
+                toast.error('تعذّر تجهيز الصوت', {id:'player',description:'يمكنك إعادة المحاولة من مشغّل الصوت.'});
             }
         }
         void load();

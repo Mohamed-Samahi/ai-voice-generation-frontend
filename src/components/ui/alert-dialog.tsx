@@ -1,5 +1,6 @@
 "use client"
 
+import { X } from "lucide-react"
 import * as React from "react"
 import { cn } from "cn"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
@@ -47,6 +48,7 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   size = "default",
+  children,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm"
@@ -62,7 +64,12 @@ function AlertDialogContent({
           className
         )}
         {...props}
-      />
+      >
+        <div className="dialog-scroll">{children}</div>
+        <AlertDialogPrimitive.Cancel className="dialog-dismiss" aria-label="إغلاق">
+          <X aria-hidden="true" />
+        </AlertDialogPrimitive.Cancel>
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   )
 }

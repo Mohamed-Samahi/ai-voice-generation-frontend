@@ -1,5 +1,5 @@
 'use client';
-import { useState, type CSSProperties } from 'react';
+import { useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { UserRound, LogOut } from 'lucide-react';
 import { useAuthSession } from '@/hooks/auth/use-auth-session';
 import { useLogout } from '@/hooks/auth/use-logout';
@@ -45,7 +45,19 @@ const navigationItems = [
     },
 ] as const;
 
+const railQuery = '(min-width: 64rem)';
+function subscribeLayout(changed: () => void) {
+    if (!window.matchMedia) return () => {};
+    const query = window.matchMedia(railQuery);
+    query.addEventListener('change', changed);
+    return () => query.removeEventListener('change', changed);
+}
 function AccountMenu() {
+    const desktop = useSyncExternalStore(
+        subscribeLayout,
+        () => window.matchMedia?.(railQuery).matches ?? false,
+        () => false,
+    );
     const { data } = useAuthSession();
     const [open, setOpen] = useState(false);
     const user = data?.user;
@@ -65,7 +77,7 @@ function AccountMenu() {
             </PopoverTrigger>
             <PopoverContent
                 align="end"
-                side="top"
+                side={desktop ? 'bottom' : 'top'}
                 sideOffset={12}
                 dir="rtl"
                 className="w-[min(20rem,90vw)] space-y-3 bg-white p-4"
@@ -83,7 +95,7 @@ function AccountMenu() {
                     </div>
                 </div>
                 <Link
-                    className="block w-full rounded-lg bg-primary-50 p-3 hover:bg-primary-100"
+                    className="block w-full rounded-lg bg-pine p-3 text-center font-medium text-white hover:bg-primary-700 active:bg-primary-950"
                     href="/settings#profile"
                     onClick={() => setOpen(false)}
                 >
@@ -94,7 +106,7 @@ function AccountMenu() {
                         تحقّق من اتصالك قبل محاولة تسجيل الخروج مجددًا.
                     </p>
                 )}
-                <div className="studio-actions">
+                <div className="profile-logout">
                     <Button
                         variant="destructive"
                         disabled={!user || logout.isPending}

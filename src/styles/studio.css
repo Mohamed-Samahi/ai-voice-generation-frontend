@@ -7,7 +7,7 @@
     }
 
     .studio-editor {
-        @apply w-full min-w-0 resize-y;
+        @apply w-full min-w-0;
         @apply rounded-2xl border border-input;
         @apply bg-primary-50/40 text-primary-950;
         @apply px-4 py-5 sm:px-6;
@@ -19,7 +19,7 @@
         @apply focus-visible:outline-none;
         @apply disabled:opacity-60;
 
-        min-height: clamp(17rem, 40dvh, 34rem);
+        min-height: clamp(5.5rem, 11dvh, 7.5rem);
 
         line-height: 2.1;
 
@@ -34,7 +34,7 @@
     }
 
     .studio-matn {
-        min-height: clamp(10rem, 25dvh, 20rem);
+        min-height: clamp(6.5rem, 14dvh, 9rem);
     }
 
     .studio-summary {
@@ -188,7 +188,7 @@
 
     .correction-dialog {
         @apply flex flex-col gap-5;
-        @apply overflow-y-auto rounded-3xl;
+        @apply rounded-2xl;
         @apply bg-white p-4;
         @apply sm:p-6;
 
@@ -200,7 +200,7 @@
     }
 
     .correction-dialog-actions {
-        @apply sticky bottom-0 z-10;
+        @apply relative;
         @apply flex flex-col gap-3;
         @apply border-t border-primary-100;
         @apply bg-white pt-4;

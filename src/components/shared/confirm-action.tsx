@@ -1,5 +1,5 @@
 'use client';
-import {CircleHelp} from 'lucide-react';
+import { CircleHelp } from 'lucide-react';
 
 import type { ReactElement } from 'react';
 
@@ -32,32 +32,21 @@ export function ConfirmAction({
 }: ConfirmActionProps) {
     return (
         <AlertDialog>
-            <AlertDialogTrigger asChild>
-                {trigger}
-            </AlertDialogTrigger>
+            <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
 
             <AlertDialogContent dir="rtl">
-                <AlertDialogHeader><CircleHelp aria-hidden/>
-                    <AlertDialogTitle>
-                        {title}
-                    </AlertDialogTitle>
+                <AlertDialogHeader>
+                    <CircleHelp aria-hidden />
+                    <AlertDialogTitle>{title}</AlertDialogTitle>
 
-                    <AlertDialogDescription>
-                        {description}
-                    </AlertDialogDescription>
+                    <AlertDialogDescription>{description}</AlertDialogDescription>
                 </AlertDialogHeader>
 
                 <AlertDialogFooter>
-                    <AlertDialogCancel className="min-h-11">
-                        إلغاء
-                    </AlertDialogCancel>
-
-                    <AlertDialogAction
-                        className="min-h-11"
-                        onClick={onConfirm}
-                    >
+                    <AlertDialogAction className="min-h-11" onClick={onConfirm}>
                         {confirmLabel}
                     </AlertDialogAction>
+                    <AlertDialogCancel className="min-h-11">إلغاء</AlertDialogCancel>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

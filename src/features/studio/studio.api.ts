@@ -221,7 +221,7 @@ export class StudioApi {
     async saveScript(
         scriptRevision: number,
         sections: DraftSections,
-        change: { prompt: string } | { voice: GenerationInput['voice'] },
+        change: { prompt: string; commentaryOnly?: boolean } | { voice: GenerationInput['voice'] },
         signal: AbortSignal,
     ) {
         const action = 'prompt' in change ? 'refine' : 'review';

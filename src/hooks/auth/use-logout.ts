@@ -42,7 +42,7 @@ export function useLogout(userId: string) {
                 return;
             }
 
-            toast.error(getErrorMessage(error));
+            toast.error('تعذّر تسجيل الخروج',{description:getErrorMessage(error)});
         },
     });
 }

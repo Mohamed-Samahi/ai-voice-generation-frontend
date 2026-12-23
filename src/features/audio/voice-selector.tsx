@@ -73,7 +73,7 @@ export function VoiceSelector({
 
     return (
         <section
-            className="settings-panel"
+            id="voice" className="settings-panel"
             data-unsaved={
                 Boolean(
                     selected &&

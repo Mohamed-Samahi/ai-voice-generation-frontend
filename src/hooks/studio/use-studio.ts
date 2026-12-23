@@ -76,6 +76,8 @@ export function useStudio(userId: string) {
 
     const [correction, setCorrection] = useState<CorrectionRound | null>(null);
 
+    const [retakeTarget, setRetakeTarget] = useState<string | null>(null);
+    const [revoicedIds, setRevoicedIds] = useState<string[]>([]);
     const [clipRevisions, setClipRevisions] = useState<Record<string, number>>({});
 
     const [selectedWordIds, setSelectedWordIds] = useState<string[]>([]);
@@ -141,6 +143,8 @@ export function useStudio(userId: string) {
         setSelectedWordIds([]);
 
         setClipRevisions({});
+        setRetakeTarget(null);
+        setRevoicedIds([]);
     }
 
     useEffect(() => {
@@ -385,7 +389,8 @@ export function useStudio(userId: string) {
 
         setProgress(null);
 
-        toast.success(result.message, {
+        toast.success('تم تصحيح النطق', {
+            description: result.message,
             id: `correction-${result.audioRevision}`,
         });
     }
@@ -575,6 +580,7 @@ export function useStudio(userId: string) {
         lockedRef.current = true;
 
         setOperation(name);
+        if (name !== 'retake') setRetakeTarget(null);
         if (name === 'retry') setProgress(null);
 
         setError(null);
@@ -640,7 +646,10 @@ export function useStudio(userId: string) {
         }
 
         const latest = await synchronize(signal);
-        if (latest.hasFinalAudio) toast.success('التسجيل جاهز للاستماع.');
+        if (latest.hasFinalAudio)
+            toast.success('التسجيل جاهز للاستماع.', {
+                description: 'استمع إليه كاملًا أو راجع كل جملة على حدة.',
+            });
     }
 
     function acceptScript(next: PreparedScript) {
@@ -658,8 +667,12 @@ export function useStudio(userId: string) {
                 : current,
         );
         setProgress(null);
-        if (next.preparationNotice) toast.info(next.preparationNotice);
-        else toast.success('النص جاهز للمراجعة');
+        if (next.preparationNotice)
+            toast.info('راجع النص قبل التوليد', { description: next.preparationNotice });
+        else
+            toast.success('النص جاهز للمراجعة', {
+                description: 'راجع التشكيل والتوجيهات قبل توليد الصوت.',
+            });
     }
 
     function confirmGeneration() {
@@ -686,14 +699,21 @@ export function useStudio(userId: string) {
         });
     }
 
-    function refine(sections: DraftSections, prompt: string) {
+    function refine(sections: DraftSections, prompt: string, commentaryOnly = false) {
         if (!script?.scriptRevision || !prompt.trim() || uncertain) return;
         const revision = script.scriptRevision;
         run('refine', async (signal) => {
-            const next = await api.saveScript(revision, sections, { prompt }, signal);
+            const next = await api.saveScript(
+                revision,
+                sections,
+                commentaryOnly ? { prompt, commentaryOnly: true } : { prompt },
+                signal,
+            );
             signal.throwIfAborted();
             setScript(next);
-            toast.success('تم تحديث التوجيهات. راجع النص قبل التوليد.');
+            toast.success(commentaryOnly ? 'تم تحديث الشرح' : 'تم تحديث التوجيهات', {
+                description: 'راجع النص المعدّل قبل توليد التسجيل.',
+            });
         });
     }
 
@@ -713,12 +733,18 @@ export function useStudio(userId: string) {
     function retake(sentenceId: string, taggedText: string) {
         if (session?.status !== 'reviewing' || session.failure || correction || uncertain) return;
         run('retake', async (signal) => {
+            setRetakeTarget(sentenceId);
             const saved = await api.retake(sentenceId, taggedText, session.audioRevision, signal);
             signal.throwIfAborted();
             setScript(saved);
-            advanceAudioRevision(saved.audioRevision, [sentenceId]);
+            // Retagging preserves the sentence and all original word IDs.
+            setClipRevisions((current) => ({ ...current, [sentenceId]: saved.audioRevision }));
+            setRevoicedIds((ids) => (ids.includes(sentenceId) ? ids : [...ids, sentenceId]));
+            setRetakeTarget(null);
             setSession({ ...session, audioRevision: saved.audioRevision });
-            toast.success('تم تحديث الجملة والتسجيل الكامل.');
+            toast.success('تم تحديث الجملة والتسجيل الكامل.', {
+                description: 'استمع إلى الجملة للتأكد من الإلقاء الجديد.',
+            });
         });
     }
 
@@ -1141,7 +1167,9 @@ export function useStudio(userId: string) {
                 audioRevision: result.audioRevision,
             });
 
-            toast.success('تم اعتماد التسجيل الصوتي.');
+            toast.success('تم اعتماد التسجيل الصوتي.', {
+                description: 'يمكنك الآن تنزيل التسجيل بصيغة MP3.',
+            });
         });
     }
 
@@ -1185,7 +1213,7 @@ export function useStudio(userId: string) {
 
             setDownloaded(true);
 
-            toast.success('بدأ تنزيل التسجيل.');
+            toast.success('بدأ تنزيل التسجيل.', { description: 'ستجد الملف في تنزيلات المتصفح.' });
         });
     }
 
@@ -1250,6 +1278,8 @@ export function useStudio(userId: string) {
         correction,
 
         clipRevisions,
+        retakeTarget,
+        revoicedIds,
 
         selectedWordIds,
 

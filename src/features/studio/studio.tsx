@@ -178,6 +178,18 @@ function StudioWorkspace({ userId, settings, limit }: StudioWorkspaceProps) {
             </header>
 
             <div className="space-y-2" aria-live="polite">
+                <div className="step-labels">
+                    {['النص', 'المراجعة', 'التسجيل'].map((label, i) => (
+                        <span
+                            key={label}
+                            data-reached={step >= i + 1}
+                            aria-current={step === i + 1 ? 'step' : undefined}
+                        >
+                            <b>{(i + 1).toLocaleString('ar-EG')}</b>
+                            {label}
+                        </span>
+                    ))}
+                </div>
                 <Progress value={(step * 100) / 3} aria-label="تقدّم التسجيل" />
                 <p className="text-sm">
                     {step === 1
@@ -209,7 +221,19 @@ function StudioWorkspace({ userId, settings, limit }: StudioWorkspaceProps) {
                                 </Button>
                             ) : (
                                 <Button asChild className="min-h-12">
-                                    <Link href="/setup">إكمال الإعداد</Link>
+                                    <Link
+                                        href={
+                                            settings.onboarding.elevenLabsConfigured &&
+                                            settings.onboarding.geminiConfigured
+                                                ? '/settings#voice'
+                                                : '/setup'
+                                        }
+                                    >
+                                        {settings.onboarding.elevenLabsConfigured &&
+                                        settings.onboarding.geminiConfigured
+                                            ? 'اختيار الصوت في الإعدادات'
+                                            : 'إكمال الإعداد'}
+                                    </Link>
                                 </Button>
                             )}
                         </section>
@@ -355,14 +379,6 @@ function StudioWorkspace({ userId, settings, limit }: StudioWorkspaceProps) {
                     )}
 
                     <AlertDialogFooter>
-                        <AlertDialogCancel
-                            className="min-h-11"
-                            disabled={studio.operation === 'discard'}
-                            title="إلغاء المغادرة"
-                        >
-                            البقاء
-                        </AlertDialogCancel>
-
                         {!guard.saving && (guard.local || !workflowBusy) && (
                             <AlertDialogAction
                                 className="min-h-11"
@@ -381,6 +397,13 @@ function StudioWorkspace({ userId, settings, limit }: StudioWorkspaceProps) {
                                 {guard.local ? 'إغلاق دون حفظ' : 'التخلّي والمغادرة'}
                             </AlertDialogAction>
                         )}
+                        <AlertDialogCancel
+                            className="min-h-11"
+                            disabled={studio.operation === 'discard'}
+                            title="إلغاء المغادرة"
+                        >
+                            البقاء
+                        </AlertDialogCancel>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

@@ -224,7 +224,9 @@ describe('Generation workflow', () => {
             expect.any(AbortSignal),
         );
         expect(prepare).toHaveBeenCalledTimes(1);
-        expect(info).toHaveBeenCalledExactlyOnceWith(notice);
+        expect(info).toHaveBeenCalledExactlyOnceWith('راجع النص قبل التوليد', {
+            description: notice,
+        });
 
         expect(generate).toHaveBeenCalledTimes(1);
 

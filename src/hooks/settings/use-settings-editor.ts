@@ -158,7 +158,7 @@ export function useSettingsEditor(
                     const latest = await refresh();
 
                     if (latest) {
-                        toast.success(result.message);
+                        toast.success('تم تحديث قاموس النطق',{description:result.message});
                     }
 
                     return latest;
@@ -202,7 +202,7 @@ export function useSettingsEditor(
 
                 queryClient.setQueryData(queryKey, saved);
 
-                toast.success('تم حفظ الإعدادات بنجاح.');
+                toast.success('تم حفظ الإعدادات',{description:'ستُستخدم اختياراتك في التسجيلات الجديدة.'});
 
                 return saved;
             } catch (error) {
